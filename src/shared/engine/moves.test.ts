@@ -211,7 +211,7 @@ describe("discardUnspendable", () => {
   });
 
   it("clears streak marks and resets the bonus streak when discarding", () => {
-    const game = redGame(stuck(), [1, 3], [true, false]);
+    const game = withBank(redGame(stuck(), []), 0, [1, 3], [true, false]);
     const withStreak = withPlayer(game, 0, { bonusStreak: 2 });
 
     const result = discardUnspendable(withStreak, 0);
