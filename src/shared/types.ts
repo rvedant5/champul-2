@@ -40,6 +40,8 @@ export interface BankEntry {
 
 export interface Player {
   seat: Seat;
+  /** Position in the join order, 0 = joined first. */
+  joinIndex: number;
   tokens: Token[];
   /** Rolls still to be taken before handing the turn over. */
   pendingRolls: number;
@@ -52,4 +54,19 @@ export interface Player {
   /** Final placement 1-4, null while still playing. */
   place: number | null;
   connected: boolean;
+  /** Removed by the host: no rank, tokens off the board. */
+  removed: boolean;
+}
+
+/** Room phase. More phases come with later milestones. */
+export type GamePhase = "lobby" | "playing";
+
+export interface Game {
+  code: string;
+  phase: GamePhase;
+  players: Player[];
+  /** Seat whose turn it is, null in the lobby. */
+  turn: Seat | null;
+  /** Current host seat, null when nobody is connected. */
+  host: Seat | null;
 }
