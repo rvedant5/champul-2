@@ -37,6 +37,7 @@ describe("nextFreeSeat", () => {
 
   it("sends two players to opposite seats", () => {
     const first = nextFreeSeat([]);
+    if (first === null) throw new Error("An empty room must have a free seat.");
     const second = nextFreeSeat([first]);
     expect([first, second]).toEqual([0, 2]);
   });
