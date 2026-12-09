@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f6f2e7;
+  color: #2b2118;
+}
+
+.page {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+}
+
+.page h1 {
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+
+.error {
+  color: #a3231c;
+}
+
+code {
+  background: #e8dfc9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+}
