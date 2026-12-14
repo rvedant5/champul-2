@@ -240,10 +240,10 @@ describe("handleMessage", () => {
     expect(split.room.eventSeq).toBe(1);
     expect(split.room.lastEvents?.events[0]?.type).toBe("split");
 
-    let windowRoom = patchPlayer(playing([0, 1]), 0, {
+    const base = playing([0, 1]);
+    let windowRoom = patchPlayer({ ...base, game: { ...base.game, landedThisTurn: ["0-0"] } }, 0, {
       pendingRolls: 0,
       rollBank: [],
-      landedThisTurn: ["0-0"],
     });
     windowRoom = patchToken(windowRoom, 0, "0-0", { zone: "outer", pos: 1 });
     windowRoom = patchToken(windowRoom, 0, "0-1", { zone: "outer", pos: 1 });
