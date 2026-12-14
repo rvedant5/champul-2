@@ -33,7 +33,7 @@ const withPlayer = (game: Game, seat: Seat, change: Partial<Player>): Game => ({
 });
 
 /** Finished game with dirty per-player state so the reset is visible. */
-const finishedGame = (seats: readonly Seat[], host = 0): Game => {
+const finishedGame = (seats: readonly Seat[], host: Seat | null = 0): Game => {
   const game = started(seats);
 
   return {
