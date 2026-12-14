@@ -1,0 +1,31 @@
+import { createGame } from "../engine/game";
+import type { Game, Seat } from "../types";
+import type { EventBatch } from "./protocol";
+
+/** A connected or reconnecting person at room level; sessions live only here. */
+export interface Member {
+  session: string;
+  name: string;
+  role: "player" | "spectator";
+  seat: Seat | null;
+  connected: boolean;
+  lastSeenAt: number;
+  /** When the member was first seen away, or null while never away. */
+  awayAt: number | null;
+  /** "Keep waiting" deadline; the remove prompt is measured from here. */
+  waitUntil: number | null;
+}
+
+/** Authoritative room record: the pure engine game plus connection members. */
+export interface RoomState {
+  code: string;
+  game: Game;
+  members: Member[];
+  eventSeq: number;
+  lastEvents: EventBatch | null;
+}
+
+/** A fresh room with an empty lobby game and nobody in it. */
+export function createRoomState(code: string): RoomState {
+  return { code, game: createGame(code), members: [], eventSeq: 0, lastEvents: null };
+}
