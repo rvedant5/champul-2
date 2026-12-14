@@ -201,7 +201,9 @@ describe("presence", () => {
     expect(early.removedSeats).toEqual([]);
     expect(early.room.game.players.map((player) => player.seat)).toEqual([0, 3]);
 
-    const late = sweep(room, NOW + CONFIG.AWAY_AFTER_MS);
+    const lateAt = NOW + CONFIG.AWAY_AFTER_MS;
+    room = touch(room, green.session, lateAt);
+    const late = sweep(room, lateAt);
     expect(late.changed).toBe(true);
     expect(late.removedSeats).toEqual([0]);
     expect(late.room.members.some((member) => member.session === red.session)).toBe(false);
