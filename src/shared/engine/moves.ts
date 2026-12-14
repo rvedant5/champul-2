@@ -1,6 +1,7 @@
 import { GOAL, innerCoord, outerCoord } from "../board";
 import type { BankEntry, Coord, Game, Player, Seat } from "../types";
 import { resolveCapture, type CaptureOutcome } from "./capture";
+import { isOnBoard, isSafeSquare } from "./landing";
 import { buildPath, computeDestination, stepsFor, type Destination } from "./path";
 import { isLastUnit, unitsOf, type Unit } from "./units";
 
@@ -146,8 +147,83 @@ export function legalMoves(game: Game, seat: Seat): LegalMove[] {
   return player.rollBank.flatMap((_, bankIndex) => legalMovesForRoll(game, seat, bankIndex));
 }
 
+/**
+ * Every pair of own tokens that may merge right now, in token order. Paired
+ * and goal tokens never appear. Merge legality matches `mergeAction`.
+ */
+export function mergeCandidates(game: Game, seat: Seat): Array<[string, string]> {
+  const player = game.players.find((candidate) => candidate.seat === seat);
+  if (player === undefined) return [];
+
+  const tokens = player.tokens.filter((token) => token.unitId === null && isOnBoard(token));
+  const pairs: Array<[string, string]> = [];
+
+  for (let first = 0; first < tokens.length; first += 1) {
+    for (let second = first + 1; second < tokens.length; second += 1) {
+      const left = tokens[first];
+      const right = tokens[second];
+      if (left.zone !== right.zone || left.pos !== right.pos) continue;
+      if (
+        !isSafeSquare(left.zone, left.pos) &&
+        !game.landedThisTurn.includes(left.id) &&
+        !game.landedThisTurn.includes(right.id)
+      ) {
+        continue;
+      }
+
+      pairs.push([left.id, right.id]);
+    }
+  }
+
+  return pairs;
+}
+
+/**
+ * True when merging two own singles would make `value` playable as a double.
+ * The hypothetical double is the last unit only when every other token of the
+ * seat already sits in the goal.
+ */
+const mergeWouldHelp = (game: Game, player: Player, value: number): boolean => {
+  const steps = stepsFor(value, true);
+  if (steps === null) return false;
+
+  for (const [firstId, secondId] of mergeCandidates(game, player.seat)) {
+    const first = player.tokens.find((token) => token.id === firstId);
+    if (first === undefined || first.zone === "goal" || first.zone === "removed") continue;
+
+    const isLast = player.tokens
+      .filter((token) => token.id !== firstId && token.id !== secondId)
+      .every((token) => token.zone === "goal");
+
+    const destination = computeDestination({
+      seat: player.seat,
+      zone: first.zone,
+      pos: first.pos,
+      steps,
+      gateUnlocked: player.unlockedGate,
+      isLastUnit: isLast,
+    });
+
+    if (destination !== null) return true;
+  }
+
+  return false;
+};
+
+/**
+ * A banked roll is spendable with a legal move, or when an even roll could be
+ * played by a double formed from two own singles.
+ */
 export function isRollSpendable(game: Game, seat: Seat, bankIndex: number): boolean {
-  return legalMovesForRoll(game, seat, bankIndex).length > 0;
+  if (legalMovesForRoll(game, seat, bankIndex).length > 0) return true;
+
+  const player = actPlayer(game, seat);
+  if (player === null) return false;
+  if (!Number.isInteger(bankIndex) || bankIndex < 0 || bankIndex >= player.rollBank.length) {
+    return false;
+  }
+
+  return mergeWouldHelp(game, player, player.rollBank[bankIndex].value);
 }
 
 /**

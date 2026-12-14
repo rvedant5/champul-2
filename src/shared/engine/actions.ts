@@ -1,3 +1,4 @@
+import { HOME_OUTER_INDEX } from "../board";
 import type { Game, Player, Seat, Token } from "../types";
 import { applyRoll, spendRoll } from "./bank";
 import { applyCapture, resolveCapture } from "./capture";
@@ -34,9 +35,14 @@ const replacePlayer = (game: Game, seat: Seat, player: Player): Game => ({
 const sameTokenSet = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((id) => right.includes(id));
 
+/** Move a token, folding a landing on its own home square back into the home zone. */
 const movedToken = (token: Token, destination: Destination): Token => {
   if (destination.zone === "goal") {
     return { ...token, zone: "goal", pos: 0, unitId: null };
+  }
+
+  if (destination.zone === "outer" && destination.pos === HOME_OUTER_INDEX[token.seat]) {
+    return { ...token, zone: "home", pos: HOME_OUTER_INDEX[token.seat] };
   }
 
   return { ...token, zone: destination.zone, pos: destination.pos };
