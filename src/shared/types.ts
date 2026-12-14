@@ -59,7 +59,7 @@ export interface Player {
 }
 
 /** Room phase. More phases come with later milestones. */
-export type GamePhase = "lobby" | "playing";
+export type GamePhase = "lobby" | "playing" | "finished";
 
 export interface Game {
   code: string;

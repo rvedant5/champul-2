@@ -4,6 +4,7 @@ import { applyRoll, spendRoll } from "./bank";
 import { applyCapture, resolveCapture } from "./capture";
 import { rollShells, type RandomBits } from "./dice";
 import type { GameEvent } from "./events";
+import { checkFinish } from "./finish";
 import { isSafeSquare } from "./landing";
 import { legalMovesForRoll } from "./moves";
 import type { Destination } from "./path";
@@ -97,6 +98,7 @@ const hasFriendlySingle = (
 
 /** Roll the cowries for the active seat, bank the value and settle. */
 export function rollAction(game: Game, seat: Seat, bits: RandomBits): ActionResult {
+  if (game.phase === "finished") return fail("The game has ended.");
   const player = playerOf(game, seat);
   if (player === undefined) return fail("That seat is not playing.");
   if (game.phase !== "playing") return fail("The game is not playing.");
@@ -121,6 +123,7 @@ export function rollAction(game: Game, seat: Seat, bits: RandomBits): ActionResu
 
 /** Spend one banked roll, move the chosen unit and resolve a capture. */
 export function moveAction(game: Game, seat: Seat, input: MoveActionInput): ActionResult {
+  if (game.phase === "finished") return fail("The game has ended.");
   const player = playerOf(game, seat);
   if (player === undefined) return fail("That seat is not playing.");
   if (game.phase !== "playing") return fail("The game is not playing.");
@@ -193,6 +196,12 @@ export function moveAction(game: Game, seat: Seat, input: MoveActionInput): Acti
       next = { ...next, landedThisTurn: [...next.landedThisTurn, movedId] };
     }
   }
+
+  const finished = checkFinish(next, seat);
+  next = finished.game;
+  events.push(...finished.events);
+
+  if (next.phase !== "playing") return { ok: true, game: next, events };
 
   const settled = settle(next, seat);
 

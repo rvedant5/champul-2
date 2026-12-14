@@ -1,4 +1,5 @@
 import type { Game, Seat } from "../types";
+import { endIfDecided } from "./finish";
 import type { GameResult } from "./game";
 import { TURN_ORDER } from "./seats";
 
@@ -16,11 +17,12 @@ export function playableSeats(game: Game): Seat[] {
  * The new current player gets a fresh roll only with no pending rolls and an empty bank.
  */
 export function advanceTurn(game: Game): GameResult {
+  if (game.phase === "finished") return { ok: true, game };
   if (game.phase !== "playing") return { ok: false, error: "The game is not playing." };
   if (game.turn === null) return { ok: false, error: "No current seat." };
 
   const playable = new Set(playableSeats(game));
-  if (playable.size === 0) return { ok: false, error: "No playable seat left." };
+  if (playable.size === 0) return { ok: true, game: endIfDecided(game).game };
 
   const from = TURN_ORDER.indexOf(game.turn);
   let nextSeat: Seat | null = null;
@@ -32,7 +34,7 @@ export function advanceTurn(game: Game): GameResult {
     }
   }
 
-  if (nextSeat === null) return { ok: false, error: "No playable seat left." };
+  if (nextSeat === null) return { ok: true, game: endIfDecided(game).game };
   const next = nextSeat;
 
   const players = game.players.map((player) =>

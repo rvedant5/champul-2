@@ -245,7 +245,7 @@ describe("moveAction", () => {
       makeToken(0, 0, "inner", INNER_ENTRY_INDEX[0]),
       makeToken(0, 1, "goal", 0),
       makeToken(0, 2, "goal", 1),
-      makeToken(0, 3, "goal", 2),
+      makeToken(0, 3, "outer", 1),
     ];
     const game = prepared(tokens, [8]);
 

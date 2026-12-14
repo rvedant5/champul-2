@@ -1,5 +1,6 @@
 import type { Game, Player, Seat } from "../types";
 import type { GameEvent } from "./events";
+import { endIfDecided, placesOf } from "./finish";
 import { hasPendingMerge } from "./landing";
 import { discardUnspendable } from "./moves";
 import { advanceTurn } from "./turn";
@@ -10,12 +11,18 @@ const playerOf = (game: Game, seat: Seat): Player | undefined =>
 /**
  * End-of-action bookkeeping: with rolls pending the seat keeps acting; an open
  * merge window holds the turn; otherwise unspendable rolls are discarded and an
- * empty bank passes the turn.
+ * empty bank passes the turn. A finished game and a lone survivor end cleanly.
  */
 export function settle(game: Game, seat: Seat): { game: Game; events: GameEvent[] } {
+  if (game.phase !== "playing") return { game, events: [] };
+
   const player = playerOf(game, seat);
-  if (player === undefined || player.pendingRolls > 0) return { game, events: [] };
-  if (hasPendingMerge(game, seat)) return { game, events: [] };
+  if (player === undefined) return { game, events: [] };
+
+  if (player.place === null) {
+    if (player.pendingRolls > 0) return { game, events: [] };
+    if (hasPendingMerge(game, seat)) return { game, events: [] };
+  }
 
   const events: GameEvent[] = [];
   const discarded = discardUnspendable(game, seat);
@@ -30,8 +37,17 @@ export function settle(game: Game, seat: Seat): { game: Game; events: GameEvent[
   }
 
   const advanced = advanceTurn(discarded.game);
-  if (!advanced.ok) throw new Error(advanced.error);
-  if (advanced.game.turn === null) throw new Error("Turn advanced without a next seat.");
+  if (!advanced.ok) {
+    const ended = endIfDecided(discarded.game);
+    return { game: ended.game, events: [...events, ...ended.events] };
+  }
+
+  if (advanced.game.phase !== "playing") {
+    events.push({ type: "gameEnd", places: placesOf(advanced.game) });
+    return { game: advanced.game, events };
+  }
+
+  if (advanced.game.turn === null) return { game: advanced.game, events };
 
   events.push({ type: "turn", seat: advanced.game.turn });
 

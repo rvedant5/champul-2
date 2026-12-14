@@ -14,6 +14,7 @@ type MergeCheck =
   | { ok: false; error: string };
 
 const guard = (game: Game, seat: Seat): GuardResult => {
+  if (game.phase === "finished") return { ok: false, error: "The game has ended." };
   const player = game.players.find((candidate) => candidate.seat === seat);
   if (player === undefined) return { ok: false, error: "That seat is not playing." };
   if (game.phase !== "playing") return { ok: false, error: "The game is not playing." };
