@@ -71,4 +71,6 @@ export interface Game {
   host: Seat | null;
   /** Id of the last roll taken in this room, 0 before the first roll. */
   rollSeq: number;
+  /** Moved token ids that landed off a safe square this turn and may still merge. */
+  landedThisTurn: string[];
 }

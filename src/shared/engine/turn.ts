@@ -41,5 +41,5 @@ export function advanceTurn(game: Game): GameResult {
       : player,
   );
 
-  return { ok: true, game: { ...game, turn: next, players } };
+  return { ok: true, game: { ...game, turn: next, landedThisTurn: [], players } };
 }

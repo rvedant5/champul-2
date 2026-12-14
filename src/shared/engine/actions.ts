@@ -3,9 +3,12 @@ import { applyRoll, spendRoll } from "./bank";
 import { applyCapture, resolveCapture } from "./capture";
 import { rollShells, type RandomBits } from "./dice";
 import type { GameEvent } from "./events";
-import { discardUnspendable, legalMovesForRoll } from "./moves";
+import { isSafeSquare } from "./landing";
+import { legalMovesForRoll } from "./moves";
 import type { Destination } from "./path";
-import { advanceTurn } from "./turn";
+import { settle } from "./settle";
+
+export { settle };
 
 export type ActionResult =
   | { ok: true; game: Game; events: GameEvent[] }
@@ -52,34 +55,39 @@ const seatsOfVictims = (game: Game, victimIds: readonly string[]): Seat[] => {
   return seats.sort((left, right) => left - right);
 };
 
-/**
- * End-of-action bookkeeping: with rolls pending the seat keeps acting; otherwise
- * unspendable rolls are discarded and an empty bank passes the turn.
- */
-export function settle(game: Game, seat: Seat): { game: Game; events: GameEvent[] } {
+/** Drop the unit id of the given tokens (auto-split after landing on a home square). */
+const clearUnitIds = (game: Game, seat: Seat, tokenIds: readonly string[]): Game => {
+  const ids = new Set(tokenIds);
+
+  return {
+    ...game,
+    players: game.players.map((player) =>
+      player.seat === seat
+        ? {
+            ...player,
+            tokens: player.tokens.map((token) =>
+              ids.has(token.id) ? { ...token, unitId: null } : token,
+            ),
+          }
+        : player,
+    ),
+  };
+};
+
+const hasFriendlySingle = (
+  game: Game,
+  seat: Seat,
+  zone: Token["zone"],
+  pos: number,
+  movedId: string,
+): boolean => {
   const player = playerOf(game, seat);
-  if (player === undefined || player.pendingRolls > 0) return { game, events: [] };
+  if (player === undefined) return false;
 
-  const events: GameEvent[] = [];
-  const discarded = discardUnspendable(game, seat);
-  const banked = playerOf(discarded.game, seat);
-
-  if (discarded.discardedValues.length > 0) {
-    events.push({ type: "discard", seat, values: discarded.discardedValues });
-  }
-
-  if (banked === undefined || banked.rollBank.length > 0) {
-    return { game: discarded.game, events };
-  }
-
-  const advanced = advanceTurn(discarded.game);
-  if (!advanced.ok) throw new Error(advanced.error);
-  if (advanced.game.turn === null) throw new Error("Turn advanced without a next seat.");
-
-  events.push({ type: "turn", seat: advanced.game.turn });
-
-  return { game: advanced.game, events };
-}
+  return player.tokens.some(
+    (token) => token.id !== movedId && token.unitId === null && token.zone === zone && token.pos === pos,
+  );
+};
 
 /** Roll the cowries for the active seat, bank the value and settle. */
 export function rollAction(game: Game, seat: Seat, bits: RandomBits): ActionResult {
@@ -163,6 +171,21 @@ export function moveAction(game: Game, seat: Seat, input: MoveActionInput): Acti
 
   if (move.entersGoal) {
     events.push({ type: "goal", seat, tokenIds: move.tokenIds });
+  }
+
+  if (move.tokenIds.length === 2) {
+    if (move.to.zone !== "goal" && isSafeSquare(move.to.zone, move.to.pos)) {
+      next = clearUnitIds(next, seat, move.tokenIds);
+      events.push({ type: "split", seat, tokenIds: move.tokenIds, auto: true });
+    }
+  } else if (move.to.zone !== "goal" && !isSafeSquare(move.to.zone, move.to.pos)) {
+    const movedId = move.tokenIds[0];
+    if (
+      hasFriendlySingle(next, seat, move.to.zone, move.to.pos, movedId) &&
+      !next.landedThisTurn.includes(movedId)
+    ) {
+      next = { ...next, landedThisTurn: [...next.landedThisTurn, movedId] };
+    }
   }
 
   const settled = settle(next, seat);
