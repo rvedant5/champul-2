@@ -21,7 +21,7 @@ describe("createGame", () => {
   it("creates an empty lobby", () => {
     const game = createGame("ABCD");
 
-    expect(game).toEqual({ code: "ABCD", phase: "lobby", players: [], turn: null, host: null });
+    expect(game).toEqual({ code: "ABCD", phase: "lobby", players: [], turn: null, host: null, rollSeq: 0 });
   });
 });
 

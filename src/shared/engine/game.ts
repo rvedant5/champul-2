@@ -32,7 +32,7 @@ const makePlayer = (seat: Seat, joinIndex: number): Player => ({
 
 /** A fresh, empty room in the lobby. */
 export function createGame(code: string): Game {
-  return { code, phase: "lobby", players: [], turn: null, host: null };
+  return { code, phase: "lobby", players: [], turn: null, host: null, rollSeq: 0 };
 }
 
 /** Seat a player, optionally in a specific seat; otherwise the next free seat of the join order. */

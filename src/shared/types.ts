@@ -69,4 +69,6 @@ export interface Game {
   turn: Seat | null;
   /** Current host seat, null when nobody is connected. */
   host: Seat | null;
+  /** Id of the last roll taken in this room, 0 before the first roll. */
+  rollSeq: number;
 }
