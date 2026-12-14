@@ -8,7 +8,8 @@ export type GameResult = { ok: true; game: Game } | { ok: false; error: string }
 /** Injected source of a random integer in `[0, n)`. The engine never calls `Math.random`. */
 export type RandomInt = (n: number) => number;
 
-const makeTokens = (seat: Seat): Token[] =>
+/** Fresh tokens of a seat, all unpaired on their home square. */
+export const makeTokens = (seat: Seat): Token[] =>
   Array.from({ length: CONFIG.TOKENS_PER_PLAYER }, (_, index) => ({
     id: `${seat}-${index}`,
     seat,

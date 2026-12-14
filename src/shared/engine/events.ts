@@ -18,5 +18,6 @@ export type GameEvent =
   | { type: "turn"; seat: Seat }
   | { type: "merge"; seat: Seat; tokenIds: string[]; unitId: string }
   | { type: "split"; seat: Seat; tokenIds: string[]; auto: boolean }
+  | { type: "remove"; seat: Seat }
   | { type: "finish"; seat: Seat; place: number }
   | { type: "gameEnd"; places: Array<{ seat: Seat; place: number }> };
