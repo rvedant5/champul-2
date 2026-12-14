@@ -26,6 +26,7 @@ const roomOf = (game: Game, members: Member[]): RoomState => ({
   members,
   eventSeq: 0,
   lastEvents: null,
+  lastRoll: null,
 });
 
 const playingGame = (seats: readonly Seat[], first = 0): Game => {
@@ -249,7 +250,7 @@ describe("projectState", () => {
     expect(state.tokens.every((token) => token.seat === 0)).toBe(true);
   });
 
-  it("reports the last rolled cowrie from the event batch", () => {
+  it("reports the last rolled cowrie stored on the room", () => {
     const room = standardRoom();
     const roll: Roll = {
       shells: [true, false, false, false],
@@ -258,12 +259,13 @@ describe("projectState", () => {
       bonus: false,
       seq: 1,
     };
-    const withEvents: RoomState = {
+    const withRoll: RoomState = {
       ...room,
-      lastEvents: { seq: 1, events: [{ type: "roll", seat: 0, roll, wiped: false }] },
+      lastRoll: roll,
+      lastEvents: { seq: 1, events: [] },
     };
 
-    expect(project(withEvents, "s-red").state.lastRoll).toEqual(roll);
+    expect(project(withRoll, "s-red").state.lastRoll).toEqual(roll);
     expect(project(room, "s-red").state.lastRoll).toBeNull();
   });
 

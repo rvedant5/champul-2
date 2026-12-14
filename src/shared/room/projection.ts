@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import { placesOf } from "../engine/finish";
 import { hasPendingMerge } from "../engine/landing";
 import { legalMoves, mergeCandidates } from "../engine/moves";
-import type { Player, Roll, Seat, Token } from "../types";
+import type { Player, Seat, Token } from "../types";
 import type { Member, RoomState } from "./model";
 import type { LegalView, PublicPlayer, PublicState, Viewer } from "./protocol";
 
@@ -53,17 +53,6 @@ const hostSeatOf = (room: RoomState): Seat | null => {
 
   const member = memberForSeat(room, host);
   return member !== undefined && member.connected ? host : null;
-};
-
-const lastRollOf = (room: RoomState): Roll | null => {
-  const events = room.lastEvents?.events ?? [];
-
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index];
-    if (event.type === "roll") return event.roll;
-  }
-
-  return null;
 };
 
 const legalViewOf = (room: RoomState, seat: Seat): LegalView => {
@@ -136,7 +125,7 @@ export function projectState(
     landedThisTurn: room.game.landedThisTurn,
     turn: room.game.turn,
     hostSeat,
-    lastRoll: lastRollOf(room),
+    lastRoll: room.lastRoll,
     places: placesOf(room.game),
     removePrompt: isHost ? removePromptOf(room, now) : null,
     legal: viewerTurn && viewer.seat !== null ? legalViewOf(room, viewer.seat) : null,

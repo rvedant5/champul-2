@@ -1,5 +1,5 @@
 import { createGame } from "../engine/game";
-import type { Game, Seat } from "../types";
+import type { Game, Roll, Seat } from "../types";
 import type { EventBatch } from "./protocol";
 
 /** A connected or reconnecting person at room level; sessions live only here. */
@@ -23,9 +23,10 @@ export interface RoomState {
   members: Member[];
   eventSeq: number;
   lastEvents: EventBatch | null;
+  lastRoll: Roll | null;
 }
 
 /** A fresh room with an empty lobby game and nobody in it. */
 export function createRoomState(code: string): RoomState {
-  return { code, game: createGame(code), members: [], eventSeq: 0, lastEvents: null };
+  return { code, game: createGame(code), members: [], eventSeq: 0, lastEvents: null, lastRoll: null };
 }
