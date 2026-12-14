@@ -88,7 +88,7 @@ describe("removeFromGame", () => {
     expect(red.rollBank).toEqual([]);
     expect(red.pendingRolls).toBe(0);
     expect(red.bonusStreak).toBe(0);
-    expect(result.game.landedThisTurn).toEqual(["1-0"]);
+    expect(result.game.landedThisTurn).toEqual([]);
     for (const token of red.tokens) {
       expect(token.zone).toBe("removed");
       expect(token.unitId).toBeNull();
@@ -106,10 +106,12 @@ describe("removeFromGame", () => {
   it("keeps the turn untouched when a non-current player is removed", () => {
     let game = baseGame([0, 1, 2, 3], 0);
     game = withPlayer(game, 2, { pendingRolls: 1, bonusStreak: 1 });
+    game = { ...game, landedThisTurn: ["2-0", "0-0"] };
 
     const result = removeFromGame(game, 2);
 
     expect(result.game.turn).toBe(0);
+    expect(result.game.landedThisTurn).toEqual(["0-0"]);
     expect(playerOf(result.game, 0).pendingRolls).toBe(0);
     expect(playerOf(result.game, 2).pendingRolls).toBe(0);
     expect(result.events).toEqual([{ type: "remove", seat: 2 }]);
