@@ -36,6 +36,7 @@ export interface Skin {
     background: string;
     tokenShadow: string;
   };
+  emojis: string[];
   cowries: null;
   killScene?: { name: string };
   sounds?: { name: string };
@@ -78,6 +79,7 @@ export const defaultSkin: Skin = {
     background: "/skin/default/board/bg.png",
     tokenShadow: "/skin/default/board/shadow.png",
   },
+  emojis: ["👍", "😂", "😮", "😡", "🎉", "👋"],
   cowries: null,
 };
 

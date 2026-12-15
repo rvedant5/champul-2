@@ -10,6 +10,8 @@ import { useRoomSocket } from "./net/useRoomSocket";
 import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers";
 import { screenFor } from "./screens/flow";
 import { defaultSkin } from "./skin/skin";
+import { GamePlaceholder, Lobby, RoomDock } from "./screens/Lobby";
+import { useEmojiBubbles } from "./screens/useEmojiBubbles";
 import type { Seat } from "../shared/types";
 
 function randomCode(): string {
@@ -27,7 +29,10 @@ export function App() {
   const [copied, setCopied] = useState(false);
   const [showLink, setShowLink] = useState(false);
   const [slow, setSlow] = useState(false);
-  const { net, join, leave, dismissError } = useRoomSocket(window.localStorage);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [lastEmojiAt, setLastEmojiAt] = useState<number | null>(null);
+  const { net, join, send, leave, dismissError } = useRoomSocket(window.localStorage);
+  const emojis = useEmojiBubbles(net);
   const autoJoinRef = useRef<string | null>(null);
 
   useEffect(() => { saveName(window.localStorage, sanitizeName(name)); }, [name]);
@@ -36,12 +41,15 @@ export function App() {
   const createRequested = route.name === "room" && new URLSearchParams(window.location.search).get("create") === "1";
   const hasSession = roomCode ? loadSession(window.localStorage, roomCode) !== null : false;
   const screen = screenFor({ route, net, hasSession, confirmed: confirmed || hasSession });
+  const server = net.server;
 
   useEffect(() => {
     setConfirmed(false);
     setSlow(false);
     setCopied(false);
     setShowLink(false);
+    setConfirmLeave(false);
+    setLastEmojiAt(null);
     autoJoinRef.current = null;
   }, [roomCode]);
 
@@ -65,8 +73,8 @@ export function App() {
 
   useEffect(() => {
     if (screen !== "connecting") { setSlow(false); return; }
-    const t = window.setTimeout(() => setSlow(true), 8000);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(timer);
   }, [screen, roomCode]);
 
   const startJoin = (code: string) => {
@@ -90,6 +98,7 @@ export function App() {
   };
 
   const leaveHome = () => {
+    setConfirmLeave(false);
     if (roomCode) clearSession(window.localStorage, roomCode);
     leave();
     navigate("/");
@@ -97,9 +106,8 @@ export function App() {
 
   const copyInvite = async () => {
     if (!roomCode) return;
-    const link = `${window.location.origin}/r/${roomCode}`;
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(`${window.location.origin}/r/${roomCode}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch (error) {
@@ -112,6 +120,11 @@ export function App() {
     if (!roomCode) return;
     setConfirmed(true);
     join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
+  };
+
+  const sendEmoji = (id: number) => {
+    send({ type: "emoji", id });
+    setLastEmojiAt(Date.now());
   };
 
   const header = (
@@ -129,25 +142,47 @@ export function App() {
     </div>
   ) : null;
 
-  const board = (
-    <div className="board-frame panel">
-      {toast}
-      <div className="board-placeholder">
-        {screen === "home" ? (
-          <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
-            <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
-            <div className="slime-row" aria-label="Slimes">
-              {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
-            </div>
+  const scene = (() => {
+    if (screen === "home") {
+      return (
+        <div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
+          <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
+          <div className="slime-row" aria-label="Slimes">
+            {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
           </div>
-        ) : (
-          <div>
-            <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
-            <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
-          </div>
-        )}
+        </div>
+      );
+    }
+    if (screen === "room" && server) {
+      if (server.state.phase === "lobby") {
+        return (
+          <Lobby
+            state={server.state}
+            you={server.you}
+            emojis={emojis}
+            copied={copied}
+            showLink={showLink}
+            onCopy={copyInvite}
+            onStart={() => send({ type: "start" })}
+            onRemove={(seat) => send({ type: "remove", seat })}
+          />
+        );
+      }
+      return <GamePlaceholder state={server.state} you={server.you} emojis={emojis} />;
+    }
+    return (
+      <div>
+        <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
+        <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
       </div>
+    );
+  })();
+
+  const board = (
+    <div className={`board-frame panel ${screen === "room" && server ? "is-room" : ""}`}>
+      {toast}
+      <div className="stage-content">{scene}</div>
     </div>
   );
 
@@ -234,32 +269,26 @@ export function App() {
         <p className="muted">We couldn't reconnect to the room.</p>
       </PlaceholderCard>
     );
-  } else if (screen === "room" && roomCode) {
-    const server = net.server;
+  } else if (screen === "room" && server && roomCode) {
     panel = (
-      <PlaceholderCard title={server ? `Room ${server.state.code}` : `Room ${roomCode}`} action={<button className="btn" onClick={leaveHome}>Leave</button>}>
-        <div className="status-line">
-          <span className="badge">{net.conn}</span>
-          {server ? <span className="badge">{server.state.phase}</span> : null}
-          {server?.you.isHost ? <span className="badge">host</span> : null}
-        </div>
-        {net.conn === "reconnecting" ? <p className="error">Reconnecting...</p> : null}
-        {server ? (
-          <>
-            <p className="muted">You: {server.you.name} ({server.you.role}{server.you.seat !== null ? `, seat ${server.you.seat}` : ""})</p>
-            <p className="muted">Lobby comes in M6c.</p>
-            <div className="copy-row">
-              <button className="btn" onClick={copyInvite}>{copied ? "Copied" : "Copy invite link"}</button>
-              {showLink ? <span className="copy-link">{`${window.location.origin}/r/${roomCode}`}</span> : null}
-            </div>
-          </>
-        ) : (
-          <p className="muted">Waiting for room state...</p>
-        )}
+      <RoomDock
+        conn={net.conn}
+        showEmoji={server.you.role === "player"}
+        lastSentAt={lastEmojiAt}
+        confirmLeave={confirmLeave}
+        onAskLeave={() => setConfirmLeave(true)}
+        onCancelLeave={() => setConfirmLeave(false)}
+        onConfirmLeave={leaveHome}
+        onEmoji={sendEmoji}
+      />
+    );
+  } else if (screen === "room" && roomCode) {
+    panel = (
+      <PlaceholderCard title={`Room ${roomCode}`}>
+        <p className="muted">Waiting for room state...</p>
       </PlaceholderCard>
     );
   }
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
-

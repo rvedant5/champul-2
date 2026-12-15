@@ -1,24 +1,19 @@
-﻿import { SEAT_NAMES } from "../../shared/board";
+﻿import { SEAT_COLOR_KEYS, SEAT_NAMES } from "../../shared/board";
 import type { Seat } from "../../shared/types";
+
+export type SeatColorKey = (typeof SEAT_COLOR_KEYS)[number];
 
 export interface SeatOption {
   seat: Seat;
   label: string;
-  colorKey: "red" | "blue" | "yellow" | "green";
+  colorKey: SeatColorKey;
 }
-
-const COLOR_KEYS: Record<Seat, SeatOption["colorKey"]> = {
-  0: "red",
-  1: "blue",
-  2: "yellow",
-  3: "green",
-};
 
 export function seatOptions(): SeatOption[] {
   return ([0, 1, 2, 3] as Seat[]).map((seat) => ({
     seat,
     label: SEAT_NAMES[seat],
-    colorKey: COLOR_KEYS[seat],
+    colorKey: SEAT_COLOR_KEYS[seat],
   }));
 }
 
