@@ -79,7 +79,7 @@ describe("host commands", () => {
   });
 
   it("removes an away playing player after 2 minutes, passes turn, no rank", () => {
-    const base0 = away(playing([0, 1]), "s-0", NOW - CONFIG.REMOVE_PROMPT_AFTER_MS);
+    const base0 = away(playing([0, 1, 2]), "s-0", NOW - CONFIG.REMOVE_PROMPT_AFTER_MS);
     const base = { ...base0, game: { ...base0.game, host: 1 as Seat } };
     const result = handleMessage(base, "s-1", { type: "remove", seat: 0 }, ctx());
     expect(result.error).toBeNull();
@@ -91,8 +91,8 @@ describe("host commands", () => {
     expect(removed?.removed).toBe(true);
     expect(removed?.place).toBeNull();
     expect(removed?.tokens.every((t) => t.zone === "removed")).toBe(true);
+    expect(result.room.game.phase).toBe("playing");
     expect(result.room.game.turn).toBe(1);
-    // turn passed event present
     expect(result.room.lastEvents?.events.some((e) => e.type === "turn" && e.seat === 1)).toBe(true);
   });
 
