@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import type { GameEvent } from "../engine/events";
 import type { Roll } from "../types";
@@ -27,6 +27,7 @@ const watcher: Member = {
   lastSeenAt: 0,
   awayAt: null,
   waitUntil: null,
+  lastEmojiAt: null,
 };
 
 const roomWithMember = () => {

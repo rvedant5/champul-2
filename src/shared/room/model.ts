@@ -14,6 +14,8 @@ export interface Member {
   awayAt: number | null;
   /** "Keep waiting" deadline; the remove prompt is measured from here. */
   waitUntil: number | null;
+  /** Last accepted emoji, used to enforce the per-player gap. */
+  lastEmojiAt: number | null;
 }
 
 /** Authoritative room record: the pure engine game plus connection members. */

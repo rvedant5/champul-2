@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import { CONFIG } from "../config";
 import { startGame } from "../engine/game";
@@ -135,7 +135,7 @@ describe("joinRoom", () => {
       ...room,
       members: room.members.map((member) =>
         member.session === red.session
-          ? { ...member, lastSeenAt: NOW - 60_000, awayAt: NOW - 60_000, waitUntil: NOW + 5000 }
+          ? { ...member, lastSeenAt: NOW - 60_000, awayAt: NOW - 60_000, waitUntil: NOW + 5000, lastEmojiAt: null }
           : member,
       ),
     };
@@ -152,6 +152,7 @@ describe("joinRoom", () => {
       lastSeenAt: NOW + 1000,
       awayAt: null,
       waitUntil: null,
+  lastEmojiAt: null,
     });
     expect(result.room.game.host).toBe(3);
     expect(result.room.game.players.find((player) => player.seat === 0)?.connected).toBe(true);
@@ -168,7 +169,7 @@ describe("presence", () => {
       ...room,
       members: room.members.map((member) =>
         member.session === red.session
-          ? { ...member, lastSeenAt: NOW - 60_000, awayAt: NOW - 60_000, waitUntil: NOW + 5000 }
+          ? { ...member, lastSeenAt: NOW - 60_000, awayAt: NOW - 60_000, waitUntil: NOW + 5000, lastEmojiAt: null }
           : member,
       ),
     };
@@ -181,7 +182,7 @@ describe("presence", () => {
     expect(memberOf(touched, red.session)).toMatchObject({
       lastSeenAt: NOW,
       awayAt: null,
-      waitUntil: NOW + 5000,
+      waitUntil: NOW + 5000, lastEmojiAt: null,
     });
     expect(touched.game.players.find((player) => player.seat === 0)?.connected).toBe(true);
   });
@@ -266,3 +267,6 @@ describe("purity", () => {
     expect(room).toEqual(before);
   });
 });
+
+
+

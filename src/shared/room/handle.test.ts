@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import type { RandomBits } from "../engine/dice";
 import { addPlayer, createGame, startGame } from "../engine/game";
@@ -18,6 +18,7 @@ const seatMember = (seat: Seat): Member => ({
   lastSeenAt: NOW,
   awayAt: null,
   waitUntil: null,
+  lastEmojiAt: null,
 });
 
 const spectator: Member = {
@@ -29,6 +30,7 @@ const spectator: Member = {
   lastSeenAt: NOW,
   awayAt: null,
   waitUntil: null,
+  lastEmojiAt: null,
 };
 
 const lobby = (seats: readonly Seat[]): RoomState => {
@@ -260,6 +262,7 @@ describe("handleMessage", () => {
     expect(back.broadcast).toBe(true);
     expect(back.room.eventSeq).toBe(0);
     expect(back.room.members.find((member) => member.session === "s-0")).toMatchObject({
+    expect(back.room.members.find((member) => member.session === "s-0")).toMatchObject({
       lastSeenAt: NOW,
       awayAt: null,
     });
@@ -268,23 +271,6 @@ describe("handleMessage", () => {
     const fresh = handleMessage(playing([0, 1]), "s-0", { type: "ping" }, ctx());
     expect(fresh.error).toBeNull();
     expect(fresh.broadcast).toBe(false);
-  });
-
-  it("reserves host commands and emoji for M5c2", () => {
-    const room = playing([0, 1]);
-    const cases: ClientMessage[] = [
-      { type: "remove", seat: 1 },
-      { type: "waitMore", seat: 1 },
-      { type: "rematch" },
-      { type: "emoji", id: 3 },
-    ];
-
-    for (const message of cases) {
-      const result = handleMessage(room, "s-0", message, ctx());
-      expect(result.error).toEqual({ message: "Not supported yet." });
-      expect(result.emoji).toBeNull();
-      expect(result.room.eventSeq).toBe(0);
-    }
   });
 
   it("never mutates the input room", () => {

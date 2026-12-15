@@ -57,6 +57,7 @@ const newMember = (
   lastSeenAt: now,
   awayAt: null,
   waitUntil: null,
+  lastEmojiAt: null,
 });
 
 const addSeated = (

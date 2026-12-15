@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import { CONFIG } from "../config";
 import { addPlayer, createGame, startGame } from "../engine/game";
@@ -17,6 +17,7 @@ const member = (input: MemberInput): Member => ({
   lastSeenAt: NOW,
   awayAt: null,
   waitUntil: null,
+  lastEmojiAt: null,
   ...input,
 });
 
