@@ -262,7 +262,6 @@ describe("handleMessage", () => {
     expect(back.broadcast).toBe(true);
     expect(back.room.eventSeq).toBe(0);
     expect(back.room.members.find((member) => member.session === "s-0")).toMatchObject({
-    expect(back.room.members.find((member) => member.session === "s-0")).toMatchObject({
       lastSeenAt: NOW,
       awayAt: null,
     });
