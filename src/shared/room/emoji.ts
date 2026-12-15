@@ -12,7 +12,6 @@ const refuse = (room: RoomState, message: string, broadcast = false): HandleResu
 
 /** Handle an emoji request: only seated players, fixed id range, 2 s gap. */
 export function handleEmoji(
-  room: RoomState,
   member: Member,
   touched: RoomState,
   id: number,

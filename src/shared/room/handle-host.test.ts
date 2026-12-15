@@ -3,7 +3,7 @@
 import { CONFIG } from "../config";
 import type { RandomBits } from "../engine/dice";
 import { addPlayer, createGame, startGame } from "../engine/game";
-import type { Player, Seat } from "../types";
+import type { Seat } from "../types";
 import { handleMessage } from "./handle";
 import type { HandleContext } from "./result";
 import type { Member, RoomState } from "./model";
@@ -46,7 +46,6 @@ const away = (room: RoomState, session: string, since = NOW - CONFIG.AWAY_AFTER_
 });
 
 const ctx = (overrides: Partial<HandleContext> = {}): HandleContext => ({ now: NOW, bits: { bit: () => false } as RandomBits, int: () => 0, ...overrides });
-const patchPlayer = (room: RoomState, seat: Seat, change: Partial<Player>): RoomState => ({ ...room, game: { ...room.game, players: room.game.players.map((p) => (p.seat === seat ? { ...p, ...change } : p)) } });
 
 describe("host commands", () => {
   it("refuses non-hosts with exact texts", () => {

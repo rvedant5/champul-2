@@ -98,7 +98,7 @@ const dispatch = (room: RoomState, member: Member, msg: ClientMessage, ctx: Hand
     case "rematch":
       return handleRematch(room, member, touched, ctx, endedAway);
     case "emoji":
-      return handleEmoji(room, member, touched, msg.id, ctx.now, endedAway);
+      return handleEmoji(member, touched, msg.id, ctx.now, endedAway);
   }
 };
 
