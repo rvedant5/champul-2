@@ -67,7 +67,18 @@ export function useRoomSocket(storage: StorageLike) {
       ws = new WebSocket(buildWsUrl(active.origin, active.code, { name: active.name, seat: active.seat, role: active.role, session: active.session, create: active.create }));
     } catch (error) {
       console.error("socket open failed", error);
-      dispatch({ type: "socket_closed", code: 1006, reason: "open-failed", hasSession: Boolean(active.session) });
+      const hasSession = Boolean(active.session);
+      dispatch({ type: "socket_closed", code: 1006, reason: "open-failed", hasSession });
+      if (hasSession && attemptsRef.current < MAX_RECONNECTS) {
+        const delay = nextDelayMs(attemptsRef.current);
+        attemptsRef.current += 1;
+        reconnectRef.current = window.setTimeout(() => {
+          const latest = joinRef.current;
+          if (latest?.session) connect({ ...latest, create: false });
+        }, delay);
+      } else {
+        dispatch({ type: "socket_gave_up" });
+      }
       return;
     }
 
@@ -105,6 +116,8 @@ export function useRoomSocket(storage: StorageLike) {
           const latest = joinRef.current;
           if (latest?.session) connect({ ...latest, create: false });
         }, delay);
+      } else if (!terminal) {
+        dispatch({ type: "socket_gave_up" });
       }
     };
   }, [clearTimers, detach, storage]);
@@ -147,4 +160,7 @@ export function useRoomSocket(storage: StorageLike) {
 
   return { net, join, send, leave, dismissError: () => dispatch({ type: "error_dismissed" }) };
 }
+
+
+
 

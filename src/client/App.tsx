@@ -1,154 +1,257 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { AppShell } from "./ui/AppShell";
 import { PlaceholderCard } from "./ui/PlaceholderCard";
+import { Slime } from "./ui/Slime";
 import { useRoute } from "./useRoute";
 import { navigate } from "./router";
 import { generateRoomCode, isValidRoomCode, sanitizeName } from "../shared/room/util";
-import { loadName, saveName } from "./net/session";
+import { clearSession, loadName, loadSession, saveName } from "./net/session";
 import { useRoomSocket } from "./net/useRoomSocket";
+import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers";
+import { screenFor } from "./screens/flow";
+import { defaultSkin } from "./skin/skin";
 import type { Seat } from "../shared/types";
-
-const seatOptions: Array<{ value: string; label: string }> = [
-  { value: "auto", label: "Auto seat" },
-  { value: "0", label: "Red (0)" },
-  { value: "1", label: "Green (1)" },
-  { value: "2", label: "Yellow (2)" },
-  { value: "3", label: "Blue (3)" },
-];
 
 function randomCode(): string {
   const values = new Uint32Array(1);
-  const rng = (n: number) => {
-    crypto.getRandomValues(values);
-    return values[0] % n;
-  };
+  const rng = (n: number) => { crypto.getRandomValues(values); return values[0] % n; };
   return generateRoomCode(rng);
-}
-
-function readSeat(value: string): Seat | undefined {
-  if (value === "0" || value === "1" || value === "2" || value === "3") return Number(value) as Seat;
-  return undefined;
 }
 
 export function App() {
   const route = useRoute();
   const [name, setName] = useState(() => loadName(window.localStorage) ?? "");
   const [joinCode, setJoinCode] = useState("");
-  const [seat, setSeat] = useState("auto");
-  const { net, join, send, leave } = useRoomSocket(window.localStorage);
+  const [joinHint, setJoinHint] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const { net, join, leave, dismissError } = useRoomSocket(window.localStorage);
+  const autoJoinRef = useRef<string | null>(null);
 
   useEffect(() => { saveName(window.localStorage, sanitizeName(name)); }, [name]);
 
   const roomCode = route.name === "room" ? route.code : null;
+  const createRequested = route.name === "room" && new URLSearchParams(window.location.search).get("create") === "1";
+  const hasSession = roomCode ? loadSession(window.localStorage, roomCode) !== null : false;
+  const screen = screenFor({ route, net, hasSession, confirmed: confirmed || hasSession });
+
+  useEffect(() => {
+    setConfirmed(false);
+    setSlow(false);
+    setCopied(false);
+    setShowLink(false);
+    autoJoinRef.current = null;
+  }, [roomCode]);
 
   useEffect(() => {
     if (!roomCode) {
       leave();
       return;
     }
+    // Auto-join only when a session exists (refresh/reconnect). New joins are explicit via confirm.
+    if (hasSession && autoJoinRef.current !== roomCode) {
+      autoJoinRef.current = roomCode;
+      join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
+    }
+  }, [roomCode, hasSession, join, leave]); // name intentionally stable for auto-rejoin
+
+  useEffect(() => {
+    if (route.name === "room" && net.server && new URLSearchParams(window.location.search).get("create") === "1") {
+      window.history.replaceState({}, "", `/r/${route.code}${urlWithoutCreate(window.location.search)}`);
+    }
+  }, [route, net.server]);
+
+  useEffect(() => {
+    if (screen !== "connecting") { setSlow(false); return; }
+    const t = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(t);
+  }, [screen, roomCode]);
+
+  const startJoin = (code: string) => {
+    const valid = isValidRoomCode(code);
+    if (!valid) { setJoinHint("Enter a 4-letter room code."); return; }
+    setJoinHint(null);
+    navigate(`/r/${valid}`);
+  };
+
+  const confirmSeat = (pick: Seat | "auto" | "spectator") => {
+    if (!roomCode) return;
+    setConfirmed(true);
     join({
       origin: window.location.origin,
       code: roomCode,
       name: sanitizeName(name),
-      seat: readSeat(seat),
-      create: new URLSearchParams(window.location.search).get("create") === "1",
+      seat: pick === "auto" || pick === "spectator" ? undefined : pick,
+      role: pick === "spectator" ? "spectator" : undefined,
+      create: createRequested,
     });
-  }, [roomCode, join, leave]); // name/seat intentionally not reactive to avoid reconnect loops
+  };
+
+  const leaveHome = () => {
+    if (roomCode) clearSession(window.localStorage, roomCode);
+    leave();
+    navigate("/");
+  };
+
+  const copyInvite = async () => {
+    if (!roomCode) return;
+    const link = `${window.location.origin}/r/${roomCode}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      console.error("copy failed", error);
+      setShowLink(true);
+    }
+  };
+
+  const reconnectHere = () => {
+    if (!roomCode) return;
+    setConfirmed(true);
+    join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
+  };
 
   const header = (
     <div className="status-line">
       <div className="brand">Champul <small>Slime Meadow</small></div>
-      {route.name === "room" ? <span className="badge">Room {route.code}</span> : null}
-      {route.name === "room" ? <span className="badge">{net.conn}</span> : null}
+      {roomCode ? <span className="badge">Room {roomCode}</span> : null}
+      {roomCode ? <span className="badge">{net.conn}</span> : null}
     </div>
   );
 
+  const toast = net.error && screen === "room" ? (
+    <div className="toast" role="status">
+      <span>{net.error.message}</span>
+      <button className="btn" onClick={dismissError} aria-label="Dismiss">x</button>
+    </div>
+  ) : null;
+
   const board = (
     <div className="board-frame panel">
+      {toast}
       <div className="board-placeholder">
-        <div>
-          <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
-          <div className="muted">Responsive square board area ({route.name === "room" ? route.code : "home"})</div>
-        </div>
+        {screen === "home" ? (
+          <div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
+            <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
+            <div className="slime-row" aria-label="Slimes">
+              {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
+            <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
+          </div>
+        )}
       </div>
     </div>
   );
 
   let panel = null;
-  if (route.name === "home") {
+  if (screen === "home") {
     panel = (
       <PlaceholderCard title="Play Champul" action={
         <>
           <button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create room</button>
-          <button className="btn" onClick={() => {
-            const code = isValidRoomCode(joinCode);
-            if (code) navigate(`/r/${code}`);
-          }} disabled={isValidRoomCode(joinCode) === null}>Join room</button>
+          <button className="btn" onClick={() => startJoin(joinCode)} disabled={isValidRoomCode(joinCode) === null}>Join room</button>
         </>
       }>
+        <p className="muted">Roll shells, race your tokens, and get everyone home.</p>
+        <ul className="feature-list">
+          <li>2-4 players with spectator seats</li>
+          <li>Server-rolled shells and validated moves</li>
+          <li>No accounts, no saves</li>
+        </ul>
         <label className="field">Your name
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
         </label>
         <label className="field">Room code
-          <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} maxLength={4} placeholder="ABCD" />
+          <input value={joinCode} onChange={(e) => { setJoinCode(normalizeCode(e.target.value)); setJoinHint(null); }} maxLength={4} placeholder="ABCD" />
         </label>
-        <label className="field">Preferred seat
-          <select value={seat} onChange={(e) => setSeat(e.target.value)}>
-            {seatOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-          </select>
-        </label>
-        <p className="muted">No accounts. Share the room code with friends.</p>
+        {joinHint ? <p className="error">{joinHint}</p> : null}
       </PlaceholderCard>
     );
-  } else if (route.name === "notfound") {
+  } else if (screen === "notfound") {
     panel = (
       <PlaceholderCard title="Page not found" action={<button className="btn primary" onClick={() => navigate("/")}>Go home</button>}>
         <p className="muted">That page does not exist.</p>
       </PlaceholderCard>
     );
-  } else if (net.ended) {
+  } else if (screen === "choose" && roomCode) {
     panel = (
-      <PlaceholderCard title="Game ended" action={<button className="btn primary" onClick={() => navigate("/")}>Go home</button>}>
-        <p>{net.ended}</p>
+      <PlaceholderCard title={`Room ${roomCode}`} action={<button className="btn linkish" onClick={() => navigate("/")}>Back</button>}>
+        <p className="muted">Choose your seat to join this room.</p>
+        {net.refused ? <p className="error">{net.refused}</p> : null}
+        <label className="field">Your name
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
+        </label>
+        <div className="seat-grid">
+          {seatOptions().map((opt) => (
+            <button key={opt.seat} className="seat-btn" style={{ borderColor: defaultSkin.seats[opt.colorKey].main }} onClick={() => confirmSeat(opt.seat)}>
+              <Slime color={opt.colorKey} anim="idle" scale={1} label={opt.label} />
+              <span><div className="seat-name">{opt.label}</div><div className="seat-sub">Seat {opt.seat}</div></span>
+            </button>
+          ))}
+        </div>
+        <div className="card-action">
+          <button className="btn primary" onClick={() => confirmSeat("auto")}>Any free seat</button>
+          <button className="btn" onClick={() => confirmSeat("spectator")}>Spectate</button>
+        </div>
       </PlaceholderCard>
     );
-  } else if (net.refused) {
+  } else if (screen === "connecting" && roomCode) {
     panel = (
-      <PlaceholderCard title="Couldn't join" action={<button className="btn primary" onClick={() => navigate("/")}>Go home</button>}>
-        <p className="error">{net.refused}</p>
+      <PlaceholderCard title="Connecting" action={<button className="btn" onClick={leaveHome}>Cancel</button>}>
+        <div className="connecting-row"><div className="spinner" aria-hidden="true" /><p>Opening room {roomCode}...</p></div>
+        {slow ? <p className="muted">This is taking longer than usual. You can cancel and try again.</p> : <p className="muted">Hang on a moment.</p>}
       </PlaceholderCard>
     );
-  } else if (net.replaced) {
+  } else if (screen === "ended") {
     panel = (
-      <PlaceholderCard title="Opened in another tab" action={<button className="btn" onClick={() => navigate(`/r/${route.code}`)}>Reconnect here</button>}>
+      <PlaceholderCard title="Game ended" action={<><button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create a new room</button><button className="btn" onClick={() => navigate("/")}>Home</button></>}>
+        <p>{net.ended ?? "This game has ended. Create a new room."}</p>
+      </PlaceholderCard>
+    );
+  } else if (screen === "replaced" && roomCode) {
+    panel = (
+      <PlaceholderCard title="Opened in another tab" action={<button className="btn primary" onClick={reconnectHere}>Use this tab</button>}>
         <p className="muted">This room session was opened somewhere else.</p>
       </PlaceholderCard>
     );
-  } else if (net.removed) {
+  } else if (screen === "removed") {
     panel = (
-      <PlaceholderCard title="Removed from room" action={<button className="btn primary" onClick={() => navigate("/")}>Go home</button>}>
-        <p className="muted">The host removed you from this game.</p>
+      <PlaceholderCard title="Removed from match" action={<button className="btn primary" onClick={() => navigate("/")}>Home</button>}>
+        <p className="muted">You were removed from this match.</p>
       </PlaceholderCard>
     );
-  } else if (route.name === "room") {
+  } else if (screen === "lost" && roomCode) {
+    panel = (
+      <PlaceholderCard title="Connection lost" action={<button className="btn primary" onClick={reconnectHere}>Try again</button>}>
+        <p className="muted">We couldn't reconnect to the room.</p>
+      </PlaceholderCard>
+    );
+  } else if (screen === "room" && roomCode) {
     const server = net.server;
     panel = (
-      <PlaceholderCard title={server ? `Room ${server.state.code}` : "Connecting..."} action={
-        <>
-          <button className="btn" onClick={() => send({ type: "start" })} disabled={!server || server.state.phase !== "lobby" || !server.you.isHost}>Start</button>
-          <button className="btn" onClick={() => send({ type: "roll" })} disabled={!server || server.state.phase !== "playing"}>Roll</button>
-          <button className="btn" onClick={() => { leave(); navigate("/"); }}>Leave</button>
-        </>
-      }>
-        <div className="status-line"><span className="badge">{net.conn}</span>{server ? <span className="badge">{server.state.phase}</span> : null}</div>
+      <PlaceholderCard title={server ? `Room ${server.state.code}` : `Room ${roomCode}`} action={<button className="btn" onClick={leaveHome}>Leave</button>}>
+        <div className="status-line">
+          <span className="badge">{net.conn}</span>
+          {server ? <span className="badge">{server.state.phase}</span> : null}
+          {server?.you.isHost ? <span className="badge">host</span> : null}
+        </div>
         {net.conn === "reconnecting" ? <p className="error">Reconnecting...</p> : null}
-        {net.error ? <p className="error">{net.error.message}</p> : null}
         {server ? (
           <>
-            <p className="muted">You: {server.you.name} ({server.you.role}{server.you.seat !== null ? `, seat ${server.you.seat}` : ""}{server.you.isHost ? ", host" : ""})</p>
-            <p className="muted">Players: {server.state.players.filter(Boolean).length} / spectators: {server.state.spectators.length}</p>
-            <p className="muted">Last roll: {server.state.lastRoll ? server.state.lastRoll.value : "none"}</p>
-            <p className="muted">Events: {net.events ? net.events.seq : "none"}{net.snap ? " (snap)" : ""}</p>
+            <p className="muted">You: {server.you.name} ({server.you.role}{server.you.seat !== null ? `, seat ${server.you.seat}` : ""})</p>
+            <p className="muted">Lobby comes in M6c.</p>
+            <div className="copy-row">
+              <button className="btn" onClick={copyInvite}>{copied ? "Copied" : "Copy invite link"}</button>
+              {showLink ? <span className="copy-link">{`${window.location.origin}/r/${roomCode}`}</span> : null}
+            </div>
           </>
         ) : (
           <p className="muted">Waiting for room state...</p>
@@ -157,10 +260,6 @@ export function App() {
     );
   }
 
-  return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0 M6a foundation</span>} />;
+  return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
-
-
-
-
 

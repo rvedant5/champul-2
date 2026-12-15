@@ -31,6 +31,7 @@ export interface ClientNet {
   refused: string | null;
   replaced: boolean;
   removed: boolean;
+  gaveUp: boolean;
   emojis: NetEmoji[];
   lastSeq: number;
   errorSeq: number;
@@ -41,6 +42,7 @@ export type NetAction =
   | { type: "socket_connecting" }
   | { type: "socket_opened" }
   | { type: "socket_closed"; code: number; reason: string; hasSession: boolean }
+  | { type: "socket_gave_up" }
   | { type: "server_message"; message: ServerMessage; now: number }
   | { type: "error_dismissed" }
   | { type: "emoji_expired"; id: number }
@@ -56,6 +58,7 @@ export const initialNet: ClientNet = {
   refused: null,
   replaced: false,
   removed: false,
+  gaveUp: false,
   emojis: [],
   lastSeq: 0,
   errorSeq: 0,
@@ -77,6 +80,7 @@ export function reduce(state: ClientNet, action: NetAction): ClientNet {
         refused: null,
         replaced: false,
         removed: false,
+        gaveUp: false,
       };
     case "socket_opened":
       return { ...state, conn: "open" };
@@ -86,6 +90,8 @@ export function reduce(state: ClientNet, action: NetAction): ClientNet {
       return { ...state, emojis: state.emojis.filter((e) => e.id !== action.id) };
     case "reset":
       return { ...initialNet };
+    case "socket_gave_up":
+      return { ...state, conn: "closed", gaveUp: true };
     case "socket_closed": {
       if (action.code === 4001) {
         return { ...state, conn: "closed", ended: state.ended ?? endedFallback() };
@@ -100,7 +106,7 @@ export function reduce(state: ClientNet, action: NetAction): ClientNet {
         return { ...state, conn: "closed", removed: true };
       }
       if (action.hasSession) {
-        return { ...state, conn: "reconnecting" };
+        return { ...state, conn: "reconnecting", gaveUp: false };
       }
       return { ...state, conn: "closed" };
     }
