@@ -61,13 +61,13 @@ describe("host commands", () => {
     expect(handleMessage(room, "s-0", { type: "remove", seat: 0 }, ctx()).error?.message).toBe("You cannot remove yourself.");
     expect(handleMessage(room, "s-0", { type: "remove", seat: 1 }, ctx()).error?.message).toBe("Only an away player can be removed.");
     expect(handleMessage(away(room, "s-1"), "s-0", { type: "remove", seat: 1 }, ctx()).error?.message).toBe("That player has not been away long enough.");
-    expect(handleMessage(finished([0, 1]), "s-0", { type: "remove", seat: 1 }, ctx()).error?.message).toBe("The game is not in progress.");
+    expect(handleMessage(away(finished([0, 1]), "s-1"), "s-0", { type: "remove", seat: 1 }, ctx()).error?.message).toBe("The game is not in progress.");
     expect(handleMessage(lobby([0, 1]), "s-0", { type: "waitMore", seat: 1 }, ctx()).error?.message).toBe("The game is not in progress.");
     expect(handleMessage(playing([0, 1]), "s-0", { type: "waitMore", seat: 1 }, ctx()).error?.message).toBe("Only an away player can be removed.");
   });
 
   it("removes an away lobby player at once and hands host over", () => {
-    const room = away(lobby([0, 1]), "s-0");
+    const room = { ...away(lobby([0, 1]), "s-0"), game: { ...away(lobby([0, 1]), "s-0").game, host: 1 as Seat } };
     const result = handleMessage(room, "s-1", { type: "remove", seat: 0 }, ctx());
     expect(result.error).toBeNull();
     expect(result.broadcast).toBe(true);
@@ -79,7 +79,8 @@ describe("host commands", () => {
   });
 
   it("removes an away playing player after 2 minutes, passes turn, no rank", () => {
-    const base = away(playing([0, 1]), "s-0", NOW - CONFIG.REMOVE_PROMPT_AFTER_MS);
+    const base0 = away(playing([0, 1]), "s-0", NOW - CONFIG.REMOVE_PROMPT_AFTER_MS);
+    const base = { ...base0, game: { ...base0.game, host: 1 as Seat } };
     const result = handleMessage(base, "s-1", { type: "remove", seat: 0 }, ctx());
     expect(result.error).toBeNull();
     expect(result.broadcast).toBe(true);
