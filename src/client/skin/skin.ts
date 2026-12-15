@@ -20,6 +20,7 @@ export interface Skin {
   seats: Record<"red" | "blue" | "yellow" | "green", SeatColors>;
   tokens: {
     frame: { w: number; h: number };
+    sheetRows: number;
     rowByColor: Record<"red" | "green" | "yellow" | "blue", number>;
     anims: { idle: TokenAnim; move: TokenAnim; die: TokenAnim };
     crop: { x: number; y: number; w: number; h: number };
@@ -52,6 +53,7 @@ export const defaultSkin: Skin = {
   },
   tokens: {
     frame: { w: 80, h: 72 },
+    sheetRows: 7,
     rowByColor: { red: 1, green: 4, yellow: 2, blue: 3 },
     anims: {
       idle: { file: "/skin/default/slime_idle1.png", frames: 2, fps: 2, loop: true },
@@ -82,6 +84,36 @@ export const defaultSkin: Skin = {
   emojis: ["👍", "😂", "😮", "😡", "🎉", "👋"],
   cowries: null,
 };
+
+export interface SpriteBox {
+  width: number;
+  height: number;
+  backgroundX: number;
+  backgroundY: number;
+  backgroundWidth: number;
+  backgroundHeight: number;
+}
+
+/** Pixel-perfect crop and sheet geometry for one slime colour/animation/scale. */
+export function spriteBox(
+  skin: Skin,
+  color: keyof Skin["seats"],
+  anim: keyof Skin["tokens"]["anims"],
+  scale: number,
+): SpriteBox {
+  const tokens = skin.tokens;
+  const row = tokens.rowByColor[color];
+  const frames = tokens.anims[anim].frames;
+
+  return {
+    width: tokens.crop.w * scale,
+    height: tokens.crop.h * scale,
+    backgroundX: -(tokens.crop.x * scale),
+    backgroundY: -((row * tokens.frame.h + tokens.crop.y) * scale),
+    backgroundWidth: tokens.frame.w * frames * scale,
+    backgroundHeight: tokens.frame.h * tokens.sheetRows * scale,
+  };
+}
 
 export const seatOrder: Seat[] = [0, 1, 2, 3];
 
