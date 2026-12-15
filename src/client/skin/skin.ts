@@ -57,8 +57,9 @@ export const defaultSkin: Skin = {
       move: { file: "/skin/default/slime_move.png", frames: 7, fps: 18, loop: false },
       die: { file: "/skin/default/slime_die.png", frames: 13, fps: 13, loop: false },
     },
-    // Safe estimate: small slime centered in the 80x72 frame. Real art not present in repo; verify when assets land.
-    crop: { x: 24, y: 18, w: 32, h: 36 },
+    // Measured from all frames/rows (80x72): idle 23,33 21x15; move 24,30 22x18; die 17,33 33x15.
+    // Union crop covers all three sheets including die splatter width.
+    crop: { x: 17, y: 30, w: 33, h: 18 },
   },
   board: {
     mode: "tiles",
@@ -81,3 +82,4 @@ export const defaultSkin: Skin = {
 };
 
 export const seatOrder: Seat[] = [0, 1, 2, 3];
+
