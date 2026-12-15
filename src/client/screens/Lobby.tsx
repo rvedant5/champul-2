@@ -3,7 +3,7 @@ import type { Seat } from "../../shared/types";
 import type { ConnState, NetEmoji } from "../net/reducer";
 import { EmojiBar } from "../ui/EmojiBar";
 import { PlayerStrip } from "../ui/PlayerStrip";
-import { canRemove, canStart, startHint } from "./lobby";
+import { canStart, startHint } from "./lobby";
 
 interface StageProps {
   state: PublicState;
