@@ -147,7 +147,7 @@ export function App() {
           <>
             <p className="muted">You: {server.you.name} ({server.you.role}{server.you.seat !== null ? `, seat ${server.you.seat}` : ""}{server.you.isHost ? ", host" : ""})</p>
             <p className="muted">Players: {server.state.players.filter(Boolean).length} / spectators: {server.state.spectators.length}</p>
-            <p className="muted">Last roll: {server.state.lastRoll ? server.state.lastRoll.dice.join(", ") : "none"}</p>
+            <p className="muted">Last roll: {server.state.lastRoll ? server.state.lastRoll.faces.join(", ") : "none"}</p>
             <p className="muted">Events: {net.events ? net.events.seq : "none"}{net.snap ? " (snap)" : ""}</p>
           </>
         ) : (
@@ -159,6 +159,7 @@ export function App() {
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0 M6a foundation</span>} />;
 }
+
 
 
 

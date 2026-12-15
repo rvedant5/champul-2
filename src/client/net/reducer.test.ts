@@ -4,7 +4,20 @@ import type { ServerMessage } from "../../shared/room/protocol";
 
 const stateMsg = (seq: number | null): ServerMessage => ({
   type: "state",
-  state: { code: "ABCD", phase: "lobby", createdAt: 1, hostSeat: 0, turn: 0, pendingMerge: false, lastRoll: null, players: [null, null, null, null], spectators: [], eventsAfter: 0 },
+  state: {
+    code: "ABCD",
+    phase: "lobby",
+    players: [null, null, null, null],
+    spectators: [],
+    tokens: [],
+    landedThisTurn: [],
+    turn: 0,
+    hostSeat: 0,
+    lastRoll: null,
+    places: [],
+    removePrompt: null,
+    legal: null,
+  },
   you: { role: "player", seat: 0, name: "Rv", session: "s1", isHost: true },
   events: seq === null ? null : { seq, events: [] },
 });
