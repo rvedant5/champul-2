@@ -1,0 +1,89 @@
+﻿:root {
+  --bg: #2b2d3a;
+  --bg-deep: #1f202b;
+  --panel: #394a50;
+  --panel-alt: #314147;
+  --border: #181a22;
+  --border-light: #6b7b7a;
+  --text: #e7d5b3;
+  --text-muted: #b8a98d;
+  --accent: #e8c170;
+  --danger: #cf573c;
+  --ok: #a8ca58;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius: 6px;
+  --radius-sm: 3px;
+
+  --font-ui: "Trebuchet MS", "Verdana", "Segoe UI", sans-serif;
+  --font-display: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+
+  --seat-red-main: #cf573c;
+  --seat-red-dark: #a53030;
+  --seat-red-light: #da863e;
+  --seat-blue-main: #73bed3;
+  --seat-blue-dark: #3c5e8b;
+  --seat-blue-light: #a4dddb;
+  --seat-yellow-main: #de9e41;
+  --seat-yellow-dark: #884b2b;
+  --seat-yellow-light: #e8c170;
+  --seat-green-main: #a8ca58;
+  --seat-green-dark: #468232;
+  --seat-green-light: #d0da91;
+
+  --cell: 48px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+.pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.panel {
+  background: var(--panel);
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow:
+    0 0 0 2px var(--border-light),
+    0 4px 0 rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-sm);
+}
