@@ -29,7 +29,7 @@ describe("net reducer", () => {
     s = reduce(s, { type: "socket_opened" });
     s = reduce(s, { type: "server_message", message: stateMsg(1), now: 10 });
     expect(s.server?.you.session).toBe("s1");
-    expect(s.snap).toBe(false);
+    expect(s.snap).toBe(true); // first state for this client: safe to snap
     s = reduce(s, { type: "server_message", message: stateMsg(3), now: 11 });
     expect(s.snap).toBe(true);
     s = reduce(s, { type: "server_message", message: stateMsg(4), now: 12 });
@@ -59,3 +59,4 @@ describe("net reducer", () => {
     expect(reconnecting.conn).toBe("reconnecting");
   });
 });
+
