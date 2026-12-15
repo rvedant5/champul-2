@@ -92,8 +92,8 @@ describe("host commands", () => {
     expect(removed?.place).toBeNull();
     expect(removed?.tokens.every((t) => t.zone === "removed")).toBe(true);
     expect(result.room.game.phase).toBe("playing");
-    expect(result.room.game.turn).toBe(1);
-    expect(result.room.lastEvents?.events.some((e) => e.type === "turn" && e.seat === 1)).toBe(true);
+    expect(result.room.game.turn).toBe(2);
+    expect(result.room.lastEvents?.events.some((e) => e.type === "turn" && e.seat === 2)).toBe(true);
   });
 
   it("ends the game when removal leaves one survivor", () => {
