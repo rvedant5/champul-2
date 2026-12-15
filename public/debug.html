@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- temporary developer tool, remove before release (M12) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Champul 2.0 debug</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; max-width: 900px; }
+    input, button, select, textarea { font: inherit; margin: 2px; }
+    textarea { width: 100%; min-height: 70px; }
+    #log, #state { white-space: pre-wrap; word-break: break-word; border: 1px solid #999; padding: 8px; min-height: 80px; }
+    #log { max-height: 240px; overflow: auto; }
+    .row { margin: 6px 0; }
+    .pill { display: inline-block; padding: 2px 8px; border: 1px solid #666; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <h1>Champul 2.0 debug</h1>
+  <div class="row">
+    <label>Code <input id="code" maxlength="4" size="5" /></label>
+    <label>Name <input id="name" value="Rv" size="12" /></label>
+    <label>Seat <select id="seat"><option value="">auto</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+    <button id="create">Create room</button>
+    <button id="join">Join</button>
+    <button id="spectate">Spectate</button>
+    <button id="close">Close</button>
+    <span id="status" class="pill">closed</span>
+  </div>
+  <div class="row">
+    <button data-send='{"type":"start"}'>start</button>
+    <button data-send='{"type":"roll"}'>roll</button>
+    <button data-send='{"type":"ping"}'>ping</button>
+    <button data-send='{"type":"rematch"}'>rematch</button>
+    <button data-send='{"type":"declineMerge"}'>declineMerge</button>
+    <span>emoji:</span>
+    <button data-send='{"type":"emoji","id":0}'>0</button><button data-send='{"type":"emoji","id":1}'>1</button>
+    <button data-send='{"type":"emoji","id":2}'>2</button><button data-send='{"type":"emoji","id":3}'>3</button>
+    <button data-send='{"type":"emoji","id":4}'>4</button><button data-send='{"type":"emoji","id":5}'>5</button>
+  </div>
+  <div class="row">
+    <label>remove seat <input id="removeSeat" size="2" value="0" /></label><button id="removeBtn">remove</button>
+    <label>waitMore seat <input id="waitSeat" size="2" value="0" /></label><button id="waitBtn">waitMore</button>
+  </div>
+  <div class="row">
+    <label>Raw JSON</label>
+    <textarea id="raw">{"type":"move","bankIndex":0,"tokenIds":["0-0"]}</textarea>
+    <button id="sendRaw">Send raw JSON</button>
+  </div>
+  <h3>Last state / you / events</h3>
+  <div id="state">(none)</div>
+  <h3>Log (last 30)</h3>
+  <div id="log"></div>
+<script>
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const $ = (id) => document.getElementById(id);
+let ws = null, pingTimer = null, log = [], lastState = null;
+const codeKey = () => `champul2:session:${$("code").value.trim().toUpperCase()}`;
+function addLog(entry) { log.push(`[${new Date().toLocaleTimeString()}] ${entry}`); log = log.slice(-30); $("log").textContent = log.join("\n"); }
+function setStatus(text) { $("status").textContent = text; }
+function randomCode() { const a = new Uint32Array(4); crypto.getRandomValues(a); return Array.from(a, n => ALPHABET[n % ALPHABET.length]).join(""); }
+function connect(create) {
+  const code = $("code").value.trim().toUpperCase();
+  const name = $("name").value.trim() || "Guest";
+  if (!/^[A-Z0-9]{4}$/.test(code)) { addLog("Bad room code"); return; }
+  if (ws) { try { ws.close(); } catch (e) { console.error(e); } }
+  const url = new URL(location.origin.replace(/^http/, "ws") + "/ws/" + code);
+  if (create) url.searchParams.set("create", "1");
+  url.searchParams.set("name", name);
+  const seat = $("seat").value;
+  if (seat !== "") url.searchParams.set("seat", seat);
+  if (connect.asSpectator) url.searchParams.set("role", "spectator");
+  const session = sessionStorage.getItem(codeKey());
+  if (session) url.searchParams.set("session", session);
+  addLog(`connecting ${url}`);
+  setStatus("connecting");
+  ws = new WebSocket(url.toString());
+  ws.onopen = () => { setStatus("open"); addLog("open"); clearInterval(pingTimer); pingTimer = setInterval(() => send({type:"ping"}), 10000); };
+  ws.onmessage = (ev) => {
+    let msg; try { msg = JSON.parse(ev.data); } catch (e) { addLog("bad frame: " + ev.data); return; }
+    if (msg.type === "state" && msg.you && msg.you.session) sessionStorage.setItem(codeKey(), msg.you.session);
+    if (msg.type === "state") { lastState = msg; $("state").textContent = JSON.stringify(msg, null, 2); addLog(`state phase=${msg.state?.phase} turn=${msg.state?.turn} players=${(msg.state?.players||[]).filter(Boolean).length}`); }
+    else addLog("recv " + JSON.stringify(msg));
+  };
+  ws.onclose = (ev) => { setStatus(`closed ${ev.code} ${ev.reason}`); addLog(`closed ${ev.code} ${ev.reason}`); clearInterval(pingTimer); pingTimer = null; };
+  ws.onerror = () => { addLog("socket error (see console)"); console.error("debug socket error"); };
+}
+function send(obj) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) { addLog("not connected"); return; }
+  const text = JSON.stringify(obj);
+  ws.send(text); addLog("send " + text);
+}
+$("create").onclick = () => { if (!$("code").value.trim()) $("code").value = randomCode(); connect.asSpectator = false; connect(true); };
+$("join").onclick = () => { connect.asSpectator = false; connect(false); };
+$("spectate").onclick = () => { connect.asSpectator = true; connect(false); };
+$("close").onclick = () => { if (ws) ws.close(1000, "bye"); };
+$("sendRaw").onclick = () => { try { send(JSON.parse($("raw").value)); } catch (e) { addLog("bad JSON: " + e.message); } };
+$("removeBtn").onclick = () => send({type:"remove", seat:Number($("removeSeat").value)});
+$("waitBtn").onclick = () => send({type:"waitMore", seat:Number($("waitSeat").value)});
+for (const btn of document.querySelectorAll("[data-send]")) btn.onclick = () => send(JSON.parse(btn.dataset.send));
+$("code").value = randomCode();
+addLog("ready");
+</script>
+</body>
+</html>

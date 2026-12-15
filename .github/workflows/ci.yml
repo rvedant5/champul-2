@@ -61,3 +61,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.168.0"
           command: deploy
+
+      - name: Wait for deploy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: sleep 5
+
+      - name: Smoke test
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/smoke.mjs https://champul2.champul.workers.dev
