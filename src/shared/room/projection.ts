@@ -71,7 +71,6 @@ const legalViewOf = (room: RoomState, seat: Seat): LegalView => {
     !player.removed &&
     player.place === null &&
     player.pendingRolls > 0 &&
-    player.rollBank.length === 0 &&
     !mustMergeOrDecline;
 
   return { canRoll, moves, mergePairs, splitPairs, mustMergeOrDecline };

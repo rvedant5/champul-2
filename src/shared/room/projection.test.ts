@@ -293,4 +293,54 @@ describe("projectState", () => {
       { seat: 3, place: 2 },
     ]);
   });
+
+  it("allows rolling while banked rolls exist, but not when no pending roll or merge is pending", () => {
+    const room = standardRoom();
+    const withBank: RoomState = {
+      ...room,
+      game: {
+        ...room.game,
+        players: room.game.players.map((player) =>
+          player.seat === 0
+            ? { ...player, pendingRolls: 1, rollBank: [{ value: 4, streakMark: false }] }
+            : player,
+        ),
+      },
+    };
+    expect(project(withBank, "s-red").state.legal?.canRoll).toBe(true);
+
+    const noPending: RoomState = {
+      ...room,
+      game: {
+        ...withBank.game,
+        players: withBank.game.players.map((player) =>
+          player.seat === 0 ? { ...player, pendingRolls: 0 } : player,
+        ),
+      },
+    };
+    expect(project(noPending, "s-red").state.legal?.canRoll).toBe(false);
+
+    const mergePending: RoomState = {
+      ...room,
+      game: {
+        ...room.game,
+        landedThisTurn: ["0-0", "0-1"],
+        players: room.game.players.map((player) =>
+          player.seat === 0
+            ? {
+                ...player,
+                pendingRolls: 1,
+                rollBank: [],
+                tokens: player.tokens.map((token, index) =>
+                  index < 2 ? { ...token, zone: "outer" as const, pos: 1, unitId: null } : token,
+                ),
+              }
+            : player,
+        ),
+      },
+    };
+    expect(project(mergePending, "s-red").state.legal?.canRoll).toBe(false);
+    expect(project(mergePending, "s-red").state.legal?.mustMergeOrDecline).toBe(true);
+  });
 });
+

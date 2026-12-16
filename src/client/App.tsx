@@ -10,7 +10,8 @@ import { useRoomSocket } from "./net/useRoomSocket";
 import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers";
 import { screenFor } from "./screens/flow";
 import { defaultSkin } from "./skin/skin";
-import { GamePlaceholder, Lobby, RoomDock } from "./screens/Lobby";
+import { Lobby, RoomDock } from "./screens/Lobby";
+import { PlayPanel } from "./screens/PlayPanel";
 import { DevBoard } from "./screens/DevBoard";
 import { useEmojiBubbles } from "./screens/useEmojiBubbles";
 import { Board } from "./board/Board";
@@ -280,18 +281,33 @@ export function App() {
             onRemove={(seat) => send({ type: "remove", seat })}
           />
         ) : (
-          <GamePlaceholder state={server.state} you={server.you} emojis={emojis} />
+          <PlayPanel
+            state={server.state}
+            you={server.you}
+            events={net.events}
+            conn={net.conn}
+            lastEmojiAt={lastEmojiAt}
+            confirmLeave={confirmLeave}
+            onRoll={() => send({ type: "roll" })}
+            onEmoji={sendEmoji}
+            onAskLeave={() => setConfirmLeave(true)}
+            onCancelLeave={() => setConfirmLeave(false)}
+            onConfirmLeave={leaveHome}
+            onRemove={(seat) => send({ type: "remove", seat })}
+          />
         )}
-        <RoomDock
-          conn={net.conn}
-          showEmoji={server.you.role === "player"}
-          lastSentAt={lastEmojiAt}
-          confirmLeave={confirmLeave}
-          onAskLeave={() => setConfirmLeave(true)}
-          onCancelLeave={() => setConfirmLeave(false)}
-          onConfirmLeave={leaveHome}
-          onEmoji={sendEmoji}
-        />
+        {server.state.phase === "lobby" ? (
+          <RoomDock
+            conn={net.conn}
+            showEmoji={server.you.role === "player"}
+            lastSentAt={lastEmojiAt}
+            confirmLeave={confirmLeave}
+            onAskLeave={() => setConfirmLeave(true)}
+            onCancelLeave={() => setConfirmLeave(false)}
+            onConfirmLeave={leaveHome}
+            onEmoji={sendEmoji}
+          />
+        ) : null}
       </div>
     );
   } else if (screen === "room" && roomCode) {
@@ -304,3 +320,4 @@ export function App() {
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
+
