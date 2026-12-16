@@ -1,4 +1,5 @@
 ﻿import type { LegalView, PublicState, Viewer } from "../../shared/room/protocol";
+import type { Seat } from "../../shared/types";
 import { autoBankIndex } from "./choose";
 import { bankIsSelectable } from "./select";
 
@@ -37,11 +38,11 @@ export function autoSelectBankIndex(
   return autoBankIndex(legal, bankValues);
 }
 
-export function rollerFromBatch(batch: { events: { type: string; seat?: number }[] } | null): number | null {
+export function rollerFromBatch(batch: { events: { type: string; seat?: Seat }[] } | null): Seat | null {
   if (batch === null) return null;
   for (let i = batch.events.length - 1; i >= 0; i -= 1) {
     const event = batch.events[i];
-    if (event.type === "roll" && typeof event.seat === "number") return event.seat;
+    if (event.type === "roll" && event.seat !== undefined) return event.seat;
   }
   return null;
 }

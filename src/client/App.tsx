@@ -285,6 +285,7 @@ export function App() {
             state={server.state}
             you={server.you}
             events={net.events}
+            emojis={emojis}
             conn={net.conn}
             lastEmojiAt={lastEmojiAt}
             confirmLeave={confirmLeave}
@@ -320,4 +321,5 @@ export function App() {
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
+
 
