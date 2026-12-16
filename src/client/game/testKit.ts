@@ -1,6 +1,6 @@
-﻿import type { BankEntry, Game, Player, Seat, Token, Zone } from "../../shared/types";
-import type { LegalMove } from "../../shared/engine/moves";
+﻿import type { LegalMove } from "../../shared/engine/moves";
 import type { LegalView, PublicPlayer, PublicState } from "../../shared/room/protocol";
+import type { Seat, Token, Zone } from "../../shared/types";
 
 export const makeToken = (
   seat: Seat,

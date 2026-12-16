@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it } from "vitest";
 import { HOME_OUTER_INDEX, outerCoord } from "../../shared/board";
-import { makeLegal, makeMove, makePublicPlayer, makeState, makeToken } from "./testKit";
+import { makeLegal, makeMove, makePublicPlayer, makeState } from "./testKit";
 import {
   bankIsSelectable,
   highlightCells,
@@ -30,8 +30,8 @@ describe("select helpers", () => {
   it("selects moves by bank index and resolves token targets", () => {
     const home = outerCoord(HOME_OUTER_INDEX[0]);
     const moves = [
-      makeMove({ bankIndex: 0, value: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [home, [3, 1]] }),
-      makeMove({ bankIndex: 1, value: 2, tokenIds: ["0-1"], to: { zone: "outer", pos: 2 }, path: [home, [4, 1], [3, 1]] }),
+      makeMove({ bankIndex: 0, value: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [home, [3, 1]] }),
+      makeMove({ bankIndex: 1, value: 2, tokenIds: ["0-1"], to: { zone: "outer", pos: 2, loop: false }, path: [home, [4, 1], [3, 1]] }),
     ];
     const state = makeState({ legal: makeLegal({ moves }) });
 
@@ -43,9 +43,9 @@ describe("select helpers", () => {
 
   it("computes selectable banks, tokens and highlight cells from selected move", () => {
     const moves = [
-      makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [[4, 2], [3, 1]] }),
-      makeMove({ bankIndex: 0, tokenIds: ["0-1"], to: { zone: "outer", pos: 1 }, path: [[4, 2], [3, 1]] }),
-      makeMove({ bankIndex: 2, tokenIds: ["0-2"], to: { zone: "outer", pos: 3 }, path: [[4, 2], [4, 1]] }),
+      makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[4, 2], [3, 1]] }),
+      makeMove({ bankIndex: 0, tokenIds: ["0-1"], to: { zone: "outer", pos: 1, loop: false }, path: [[4, 2], [3, 1]] }),
+      makeMove({ bankIndex: 2, tokenIds: ["0-2"], to: { zone: "outer", pos: 3, loop: false }, path: [[4, 2], [4, 1]] }),
     ];
     const state = makeState({ legal: makeLegal({ moves }) });
 
@@ -60,7 +60,7 @@ describe("select helpers", () => {
   });
 
   it("pickBankIndex toggles and ignores unselectable indices", () => {
-    const legal = makeLegal({ moves: [makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [[4, 2]] })] });
+    const legal = makeLegal({ moves: [makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[4, 2]] })] });
     expect(pickBankIndex(null, 1, legal)).toBe(1);
     expect(pickBankIndex(1, 1, legal)).toBeNull();
     expect(pickBankIndex(1, 0, legal)).toBe(1);
