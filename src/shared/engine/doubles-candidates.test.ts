@@ -19,7 +19,7 @@ const started = (seats: readonly Seat[], first = 0): Game => {
 };
 
 const makeToken = (seat: Seat, index: number, zone: Zone, pos: number, unitId: string | null = null): Token =>
-  ({ id: ${seat}-, seat, zone, pos, unitId });
+  ({ id: `${seat}-${index}`, seat, zone, pos, unitId });
 
 const withTokens = (game: Game, seat: Seat, tokens: Token[]): Game => ({
   ...game,
