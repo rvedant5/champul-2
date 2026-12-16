@@ -16,6 +16,7 @@ import { DevBoard } from "./screens/DevBoard";
 import { useEmojiBubbles } from "./screens/useEmojiBubbles";
 import { Board } from "./board/Board";
 import { previewState } from "./board/lobbyPreview";
+import { usePlaySelection } from "./game/usePlaySelection";
 import type { Seat } from "../shared/types";
 
 function randomCode(): string {
@@ -35,6 +36,7 @@ export function App() {
   const [slow, setSlow] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [lastEmojiAt, setLastEmojiAt] = useState<number | null>(null);
+  const [pulsePair, setPulsePair] = useState<string[] | null>(null);
   const { net, join, send, leave, dismissError } = useRoomSocket(window.localStorage);
   const emojis = useEmojiBubbles(net);
   const autoJoinRef = useRef<string | null>(null);
@@ -46,6 +48,7 @@ export function App() {
   const hasSession = roomCode ? loadSession(window.localStorage, roomCode) !== null : false;
   const screen = screenFor({ route, net, hasSession, confirmed: confirmed || hasSession });
   const server = net.server;
+  const play = usePlaySelection(server?.state ?? null, server?.you ?? null, send);
 
   useEffect(() => {
     setConfirmed(false);
@@ -151,7 +154,19 @@ export function App() {
   const stage = (() => {
     if (screen === "room" && server) {
       const boardState = server.state.phase === "lobby" ? previewState(server.state) : server.state;
-      return <Board state={boardState} viewSeat={server.you.seat} />;
+      const playing = server.state.phase === "playing";
+      return (
+        <Board
+          state={boardState}
+          viewSeat={server.you.seat}
+          interactive={playing && play.canAct && play.ask === null}
+          selectable={play.selectable}
+          selected={play.selected}
+          destinations={play.destinations}
+          onCellTap={play.onCellTap}
+          pulseUnits={pulsePair}
+        />
+      );
     }
     if (screen === "home") {
       return (
@@ -289,7 +304,10 @@ export function App() {
             conn={net.conn}
             lastEmojiAt={lastEmojiAt}
             confirmLeave={confirmLeave}
+            play={play}
             onRoll={() => send({ type: "roll" })}
+            onSend={send}
+            onPulsePair={setPulsePair}
             onEmoji={sendEmoji}
             onAskLeave={() => setConfirmLeave(true)}
             onCancelLeave={() => setConfirmLeave(false)}

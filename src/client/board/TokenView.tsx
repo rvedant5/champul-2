@@ -9,9 +9,11 @@ interface Props {
   point: ClusterPoint;
   cellPx: number;
   isOwn: boolean;
+  selected?: boolean;
+  pulsing?: boolean;
 }
 
-export function TokenView({ unit, point, cellPx, isOwn }: Props) {
+export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsing = false }: Props) {
   const skin = defaultSkin;
   const baseScale = Math.max(0.5, cellPx / skin.board.tileSize);
   const scale = (unit.inGoal ? 0.55 : point.scale) * baseScale;
@@ -38,6 +40,8 @@ export function TokenView({ unit, point, cellPx, isOwn }: Props) {
         unit.inGoal ? "goal" : "",
         isOwn ? "own" : "",
         unit.isDouble ? "double" : "",
+        selected ? "selected" : "",
+        pulsing ? "pulsing" : "",
       ].filter(Boolean).join(" ")}
       style={style}
       aria-label={label}

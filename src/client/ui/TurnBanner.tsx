@@ -5,10 +5,11 @@ import { defaultSkin } from "../skin/skin";
 interface Props {
   state: PublicState;
   you: Viewer;
+  hint?: string | null;
 }
 
-export function TurnBanner({ state, you }: Props) {
-  const hint = turnHint(state, you);
+export function TurnBanner({ state, you, hint: override = null }: Props) {
+  const hint = override ?? turnHint(state, you);
   const turn = state.turn;
   const turnPlayer = turn === null ? null : state.players[turn];
   const isYou = you.role === "player" && you.seat !== null && turn === you.seat;
