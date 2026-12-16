@@ -1,4 +1,4 @@
-import type { GameEvent } from "../engine/events";
+﻿import type { GameEvent } from "../engine/events";
 import type { LegalMove } from "../engine/moves";
 import type { Roll, Seat, Token } from "../types";
 
@@ -31,45 +31,53 @@ export interface Viewer {
   isHost: boolean;
 }
 
-/** A seated player as every client may see them; no session or streak marks. */
+/** A seated player as every client may see them; no session or secret fields. */
 export interface PublicPlayer {
   seat: Seat;
   name: string;
   away: boolean;
   unlockedGate: boolean;
-  rollBank: Array<{ value: number; bonus: boolean }>;
+  rollBank: { value: number; bonus: boolean }[];
   pendingRolls: number;
   place: number | null;
   removed: boolean;
 }
 
-/** Everything the seat whose turn it is may do right now. */
+/** A spectator as clients may see them; `id` is a stable per-member tag, never the session. */
+export interface PublicSpectator {
+  id: string;
+  name: string;
+  connected: boolean;
+}
+
+/** The legal actions for the seat whose turn it is, or null when none apply. */
 export interface LegalView {
-  moves: LegalMove[];
-  merges: Array<[string, string]>;
   canRoll: boolean;
+  moves: LegalMove[];
+  mergePairs: [string, string][];
+  splitPairs: [string, string][];
   mustMergeOrDecline: boolean;
 }
 
-/** The sanitised room state every client receives. */
+/** The game state every connected client receives. */
 export interface PublicState {
   code: string;
   phase: "lobby" | "playing" | "finished";
   players: Array<PublicPlayer | null>;
-  spectators: Array<{ id: string; name: string; connected: boolean }>;
+  spectators: PublicSpectator[];
   tokens: Token[];
   landedThisTurn: string[];
   turn: Seat | null;
   hostSeat: Seat | null;
   lastRoll: Roll | null;
-  places: Array<{ seat: Seat; place: number }>;
+  places: { seat: Seat; place: number }[];
   removePrompt: Seat | null;
   legal: LegalView | null;
 }
 
-/** Every frame the server sends to one socket. */
+/** Every frame the server may send over the socket. */
 export type ServerMessage =
   | { type: "state"; state: PublicState; you: Viewer; events: EventBatch | null }
   | { type: "error"; message: string; choiceSeats?: Seat[] }
-  | { type: "emoji"; seat: Seat; id: number }
-  | { type: "ended"; reason: string };
+  | { type: "ended"; reason: string }
+  | { type: "emoji"; seat: Seat; id: number };

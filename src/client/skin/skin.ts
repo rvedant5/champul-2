@@ -38,7 +38,7 @@ export interface Skin {
     tokenShadow: string;
   };
   emojis: string[];
-  cowries: null;
+  cowries: { up: string; down: string } | null;
   killScene?: { name: string };
   sounds?: { name: string };
 }
@@ -82,7 +82,10 @@ export const defaultSkin: Skin = {
     tokenShadow: "/skin/default/board/shadow.png",
   },
   emojis: ["👍", "😂", "😮", "😡", "🎉", "👋"],
-  cowries: null,
+  cowries: {
+    up: "/skin/default/cowries/cowrie_up.png",
+    down: "/skin/default/cowries/cowrie_down.png",
+  },
 };
 
 export interface SpriteBox {
@@ -116,4 +119,3 @@ export function spriteBox(
 }
 
 export const seatOrder: Seat[] = [0, 1, 2, 3];
-

@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import { HOME_OUTER_INDEX } from "../board";
 import type { Game, Player, Seat, Token, Zone } from "../types";
-import { declineMergeAction, hasPendingMerge, mergeAction, splitAction } from "./doubles";
+import { declineMergeAction, hasPendingMerge, mergeAction, splitAction, splitCandidates } from "./doubles";
 import { addPlayer, createGame, startGame } from "./game";
 
 const added = (game: Game, seat: Seat): Game => {
@@ -201,6 +201,33 @@ describe("splitAction", () => {
 
     const singles = redGame([makeToken(0, 0, "outer", HOME_OUTER_INDEX[0])]);
     expect(splitAction(singles, 0, ["0-0", "0-1"]).ok).toBe(false);
+  });
+});
+
+describe("splitCandidates", () => {
+  it("lists doubles on own safe homes and excludes others", () => {
+    let game = redGame(pairAt("outer", HOME_OUTER_INDEX[0]));
+    // a double off-home (not splittable)
+    game = withTokens(game, 0, [
+      ...pairAt("outer", HOME_OUTER_INDEX[0], "0-0+0-1"),
+      makeToken(0, 2, "outer", 1, "0-2+0-3"),
+      makeToken(0, 3, "outer", 1, "0-2+0-3"),
+    ]);
+    // other seat double on its own home (should not appear for seat 0)
+    game = withTokens(game, 1, [
+      makeToken(1, 0, "outer", HOME_OUTER_INDEX[1], "1-0+1-1"),
+      makeToken(1, 1, "outer", HOME_OUTER_INDEX[1], "1-0+1-1"),
+    ]);
+
+    expect(splitCandidates(game, 0)).toEqual([["0-0", "0-1"]]);
+    expect(splitCandidates(game, 1)).toEqual([["1-0", "1-1"]]);
+  });
+
+  it("returns empty when not playing or no splittable double", () => {
+    const lobby = createGame("TEST");
+    expect(splitCandidates(lobby, 0)).toEqual([]);
+    const noDouble = redGame([makeToken(0, 0, "outer", 1)]);
+    expect(splitCandidates(noDouble, 0)).toEqual([]);
   });
 });
 

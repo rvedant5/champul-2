@@ -1,4 +1,4 @@
-import type { Game, Player, Seat, Token } from "../types";
+﻿import type { Game, Player, Seat, Token } from "../types";
 import type { ActionResult } from "./actions";
 import { applyCapture, resolveCapture } from "./capture";
 import type { GameEvent } from "./events";
@@ -130,6 +130,45 @@ export function mergeAction(game: Game, seat: Seat, tokenIds: readonly string[])
   return { ok: true, game: settled.game, events: [...events, ...settled.events] };
 }
 
+const isSplittableDouble = (game: Game, seat: Seat, tokenIds: readonly string[]): boolean => {
+  if (game.phase !== "playing") return false;
+  const player = game.players.find((candidate) => candidate.seat === seat);
+  if (player === undefined || player.removed || player.place !== null) return false;
+  if (tokenIds.length !== 2) return false;
+  const [firstId, secondId] = tokenIds;
+  const first = player.tokens.find((token) => token.id === firstId);
+  const second = player.tokens.find((token) => token.id === secondId);
+  if (first === undefined || second === undefined) return false;
+  if (!isOnBoard(first) || !isOnBoard(second)) return false;
+  if (first.unitId === null || first.unitId !== second.unitId) return false;
+  if (first.zone !== second.zone || first.pos !== second.pos) return false;
+  return isSafeSquare(first.zone, first.pos);
+};
+
+/** Doubles of `seat` that can be manually split now (safe home square; own turn not required). */
+export function splitCandidates(game: Game, seat: Seat): [string, string][] {
+  if (game.phase !== "playing") return [];
+  const player = game.players.find((candidate) => candidate.seat === seat);
+  if (player === undefined || player.removed || player.place !== null) return [];
+
+  const byUnit = new Map<string, string[]>();
+  for (const token of player.tokens) {
+    if (token.unitId === null) continue;
+    const group = byUnit.get(token.unitId) ?? [];
+    group.push(token.id);
+    byUnit.set(token.unitId, group);
+  }
+
+  const out: [string, string][] = [];
+  for (const ids of byUnit.values()) {
+    if (ids.length !== 2) continue;
+    const pair: [string, string] = [ids[0], ids[1]];
+    if (isSplittableDouble(game, seat, pair)) out.push(pair);
+  }
+  out.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+  return out;
+}
+
 /** Split a double standing on a safe home square. Splitting costs no roll. */
 export function splitAction(game: Game, seat: Seat, tokenIds: readonly string[]): ActionResult {
   const guarded = guard(game, seat);
@@ -142,17 +181,16 @@ export function splitAction(game: Game, seat: Seat, tokenIds: readonly string[])
   if (first === undefined || second === undefined) {
     return { ok: false, error: "Both tokens must belong to that seat." };
   }
-
-  if (!isOnBoard(first) || !isOnBoard(second)) {
-    return { ok: false, error: "Tokens in the goal cannot split." };
-  }
-  if (first.unitId === null || first.unitId !== second.unitId) {
-    return { ok: false, error: "Those tokens are not a double." };
-  }
-  if (first.zone !== second.zone || first.pos !== second.pos) {
-    return { ok: false, error: "Those tokens are not on the same square." };
-  }
-  if (!isSafeSquare(first.zone, first.pos)) {
+  if (!isSplittableDouble(game, seat, tokenIds)) {
+    if (!isOnBoard(first) || !isOnBoard(second)) {
+      return { ok: false, error: "Tokens in the goal cannot split." };
+    }
+    if (first.unitId === null || first.unitId !== second.unitId) {
+      return { ok: false, error: "Those tokens are not a double." };
+    }
+    if (first.zone !== second.zone || first.pos !== second.pos) {
+      return { ok: false, error: "Those tokens are not on the same square." };
+    }
     return { ok: false, error: "A double can only split on a safe home square." };
   }
 

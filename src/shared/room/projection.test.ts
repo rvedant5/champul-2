@@ -153,6 +153,7 @@ describe("projectState", () => {
     expect(red.state.legal).not.toBeNull();
     expect(red.state.legal?.canRoll).toBe(true);
     expect(red.state.legal?.mustMergeOrDecline).toBe(false);
+    expect(red.state.legal?.splitPairs).toEqual([]);
     expect(Array.isArray(red.state.legal?.moves)).toBe(true);
     expect(green.state.legal).toBeNull();
     expect(spectator.state.legal).toBeNull();

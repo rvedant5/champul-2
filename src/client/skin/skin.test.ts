@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../shared/config";
 import { defaultSkin, spriteBox } from "./skin";
 
@@ -38,5 +38,12 @@ describe("default skin", () => {
     expect(redMove.backgroundY).toBe(-(1 * 72 + defaultSkin.tokens.crop.y));
     expect(redMove.backgroundWidth).toBe(80 * 7);
     expect(redMove.backgroundHeight).toBe(72 * 7);
+  });
+
+  it("points to real cowrie art in the skin", () => {
+    expect(defaultSkin.cowries).toEqual({
+      up: "/skin/default/cowries/cowrie_up.png",
+      down: "/skin/default/cowries/cowrie_down.png",
+    });
   });
 });
