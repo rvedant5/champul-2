@@ -32,13 +32,9 @@ const publicPlayer = (room: RoomState, player: Player, now: number): PublicPlaye
 };
 
 const visibleTokens = (room: RoomState): Token[] => {
-  const activeSeats = new Set<Seat>();
-
-  for (const player of room.game.players) {
-    if (!player.removed) activeSeats.add(player.seat);
-  }
-
-  return room.game.tokens.filter((token) => activeSeats.has(token.seat) && token.zone !== "removed");
+  return room.game.players
+    .filter((player) => !player.removed)
+    .flatMap((player) => player.tokens.filter((token) => token.zone !== "removed"));
 };
 
 const removePrompt = (room: RoomState, now: number, viewer: Viewer): Seat | null => {
@@ -95,7 +91,7 @@ export function projectState(
     return player === undefined ? null : publicPlayer(room, player, now);
   });
 
-  const hostSeat = room.game.hostSeat;
+  const hostSeat = room.game.host;
   const you: Viewer = {
     role: member.role,
     seat: member.role === "player" ? member.seat : null,
