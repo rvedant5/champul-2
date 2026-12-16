@@ -3,10 +3,12 @@
 export type Route =
   | { name: "home" }
   | { name: "room"; code: string }
+  | { name: "devboard" }
   | { name: "notfound" };
 
 export function parseRoute(pathname: string): Route {
   if (pathname === "/" || pathname === "") return { name: "home" };
+  if (pathname === "/dev/board" || pathname === "/dev/board/") return { name: "devboard" };
   const match = pathname.match(/^\/r\/([^/]+)\/?$/);
   if (match) {
     const code = isValidRoomCode(match[1] ?? "");

@@ -11,7 +11,10 @@ import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers"
 import { screenFor } from "./screens/flow";
 import { defaultSkin } from "./skin/skin";
 import { GamePlaceholder, Lobby, RoomDock } from "./screens/Lobby";
+import { DevBoard } from "./screens/DevBoard";
 import { useEmojiBubbles } from "./screens/useEmojiBubbles";
+import { Board } from "./board/Board";
+import { previewState } from "./board/lobbyPreview";
 import type { Seat } from "../shared/types";
 
 function randomCode(): string {
@@ -142,47 +145,40 @@ export function App() {
     </div>
   ) : null;
 
-  const scene = (() => {
+  if (route.name === "devboard") return <DevBoard />;
+
+  const stage = (() => {
+    if (screen === "room" && server) {
+      const boardState = server.state.phase === "lobby" ? previewState(server.state) : server.state;
+      return <Board state={boardState} viewSeat={server.you.seat} />;
+    }
     if (screen === "home") {
       return (
-        <div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
-          <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
-          <div className="slime-row" aria-label="Slimes">
-            {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
+        <div className="board-placeholder">
+          <div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
+            <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
+            <div className="slime-row" aria-label="Slimes">
+              {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
+            </div>
           </div>
         </div>
       );
     }
-    if (screen === "room" && server) {
-      if (server.state.phase === "lobby") {
-        return (
-          <Lobby
-            state={server.state}
-            you={server.you}
-            emojis={emojis}
-            copied={copied}
-            showLink={showLink}
-            onCopy={copyInvite}
-            onStart={() => send({ type: "start" })}
-            onRemove={(seat) => send({ type: "remove", seat })}
-          />
-        );
-      }
-      return <GamePlaceholder state={server.state} you={server.you} emojis={emojis} />;
-    }
     return (
-      <div>
-        <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
-        <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
+      <div className="board-placeholder">
+        <div>
+          <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
+          <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
+        </div>
       </div>
     );
   })();
 
   const board = (
-    <div className={`board-frame panel ${screen === "room" && server ? "is-room" : ""}`}>
+    <div className="board-frame panel">
       {toast}
-      <div className="stage-content">{scene}</div>
+      <div className="stage-content">{stage}</div>
     </div>
   );
 
@@ -271,16 +267,32 @@ export function App() {
     );
   } else if (screen === "room" && server && roomCode) {
     panel = (
-      <RoomDock
-        conn={net.conn}
-        showEmoji={server.you.role === "player"}
-        lastSentAt={lastEmojiAt}
-        confirmLeave={confirmLeave}
-        onAskLeave={() => setConfirmLeave(true)}
-        onCancelLeave={() => setConfirmLeave(false)}
-        onConfirmLeave={leaveHome}
-        onEmoji={sendEmoji}
-      />
+      <div className="room-panel">
+        {server.state.phase === "lobby" ? (
+          <Lobby
+            state={server.state}
+            you={server.you}
+            emojis={emojis}
+            copied={copied}
+            showLink={showLink}
+            onCopy={copyInvite}
+            onStart={() => send({ type: "start" })}
+            onRemove={(seat) => send({ type: "remove", seat })}
+          />
+        ) : (
+          <GamePlaceholder state={server.state} you={server.you} emojis={emojis} />
+        )}
+        <RoomDock
+          conn={net.conn}
+          showEmoji={server.you.role === "player"}
+          lastSentAt={lastEmojiAt}
+          confirmLeave={confirmLeave}
+          onAskLeave={() => setConfirmLeave(true)}
+          onCancelLeave={() => setConfirmLeave(false)}
+          onConfirmLeave={leaveHome}
+          onEmoji={sendEmoji}
+        />
+      </div>
     );
   } else if (screen === "room" && roomCode) {
     panel = (
