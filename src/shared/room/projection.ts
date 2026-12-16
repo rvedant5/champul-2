@@ -43,8 +43,9 @@ const removePrompt = (room: RoomState, now: number, viewer: Viewer): Seat | null
   for (const member of room.members) {
     if (member.role !== "player" || member.seat === null) continue;
     if (!isAway(member, now) || member.awayAt === null) continue;
-    if (member.waitUntil !== null && now < member.waitUntil) continue;
-    if (now - member.awayAt < CONFIG.REMOVE_PROMPT_AFTER_MS) continue;
+    // The away clock restarts at the later of going away and the host's last "keep waiting".
+    const since = Math.max(member.awayAt, member.waitUntil ?? member.awayAt);
+    if (now - since < CONFIG.REMOVE_PROMPT_AFTER_MS) continue;
 
     const player = room.game.players.find((candidate) => candidate.seat === member.seat);
     if (player === undefined || player.removed || player.place !== null) continue;
@@ -112,8 +113,9 @@ export function projectState(
       players,
       spectators: room.members
         .filter((candidate) => candidate.role === "spectator")
-        .map((candidate) => ({
-          id: `spectator-${candidate.session.slice(0, 8)}`,
+        .map((candidate, index) => ({
+          // Position-based label: never derived from the session id.
+          id: `spectator-${index + 1}`,
           name: candidate.name,
           connected: candidate.connected,
         })),
