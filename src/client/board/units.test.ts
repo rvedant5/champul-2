@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { GOAL, HOME_OUTER_INDEX, outerCoord } from "../../shared/board";
+import { HOME_OUTER_INDEX, outerCoord } from "../../shared/board";
 import type { PublicPlayer, PublicState } from "../../shared/room/protocol";
 import type { Seat, Token, Zone } from "../../shared/types";
 import { buildDevBoardState } from "./devSample";
@@ -145,3 +145,4 @@ describe("goalCount", () => {
     expect(goalCount(state(goal), 1)).toBe(1);
   });
 });
+

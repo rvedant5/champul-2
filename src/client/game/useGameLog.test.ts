@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it } from "vitest";
 import type { EventBatch, PublicState } from "../../shared/room/protocol";
 import { makePublicPlayer, makeState } from "./testKit";
-import { appendBatch, emptyLog, reduceLog, type LogState } from "./useGameLog";
+import { appendBatch, emptyLog, reduceLog } from "./useGameLog";
 
 const batch = (seq: number, events: EventBatch["events"]): EventBatch => ({ seq, events });
 const state: PublicState = makeState({
@@ -42,3 +42,4 @@ describe("reduceLog", () => {
     expect(next.lastSeq).toBe(9);
   });
 });
+
