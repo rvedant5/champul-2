@@ -11,7 +11,7 @@ describe("advance", () => {
       type: "plan",
       jobs: [
         { kind: "walk", unitTokenIds: ["0-0"], path: [[4,2],[4,1]], startSlotFrom: "prev", seat: 0 },
-        { kind: "walk", unitTokenIds: ["0-0"], path: [[4,1],[4,0]], startSlotFrom: "goal", seat: 0 },
+        { kind: "walk", unitTokenIds: ["0-0"], path: [[4,1],[4,0]], startSlotFrom: "prev", seat: 0 },
       ],
     });
     expect(q.running["0-0"]?.path[0]).toEqual([4,2]);
@@ -28,7 +28,7 @@ describe("advance", () => {
       prevToken: tokPrev("outer", 14),
       jobs: [
         { kind: "walk", unitTokenIds: ["0-0"], path: [[4,2],[4,3]], startSlotFrom: "prev", seat: 0 },
-        { kind: "hold", tokenIds: ["2-v"], capturedBy: ["0-0"] },
+        { kind: "hold", tokenIds: ["2-v"], capturedBy: ["0-0"], until: "walk-end" },
       ],
     });
     expect(q.held["2-v"]?.until).toBe("0-0");
