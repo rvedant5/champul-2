@@ -13,7 +13,10 @@ export function turnHint(state: PublicState, you: Viewer): string {
   if (state.phase === "lobby") return "Waiting in the lobby.";
   if (you.role === "spectator") return "You are spectating.";
   if (state.turn === null || you.seat === null || state.turn !== you.seat) {
-    if (state.turn !== null) return `Waiting for ${nameOf(state, state.turn)}...`;
+    if (state.turn !== null) {
+      const away = state.players[state.turn]?.away === true;
+      return away ? `Waiting for ${nameOf(state, state.turn)} (away)...` : `Waiting for ${nameOf(state, state.turn)}...`;
+    }
     return "Waiting...";
   }
 

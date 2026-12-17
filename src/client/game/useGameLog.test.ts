@@ -41,5 +41,16 @@ describe("reduceLog", () => {
     expect(next.lines).toEqual([{ id: 1, text: "Reconnected - showing the latest board." }]);
     expect(next.lastSeq).toBe(9);
   });
-});
 
+  it("adds a host change line and a rematch line", () => {
+    const before = makeState({ hostSeat: 0, players: [makePublicPlayer(0, { name: "Ann" }), makePublicPlayer(1, { name: "Ben" }), null, null] });
+    const afterHost = makeState({ hostSeat: 1, players: [makePublicPlayer(0, { name: "Ann" }), makePublicPlayer(1, { name: "Ben" }), null, null] });
+    const changed = reduceLog(reduceLog(emptyLog(), null, before, false), null, afterHost, false);
+    expect(changed.lines.map((l) => l.text)).toContain("Ben is now the host.");
+
+    const finished = makeState({ phase: "finished", hostSeat: 0 });
+    const rematched = makeState({ phase: "playing", hostSeat: 0 });
+    const out = reduceLog(reduceLog(emptyLog(), batch(1, [{ type: "gameEnd", places: [] }]), finished, false), batch(2, [{ type: "turn", seat: 0 }]), rematched, false);
+    expect(out.lines[0]?.text).toBe("Rematch started.");
+  });
+});

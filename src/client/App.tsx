@@ -305,11 +305,14 @@ export function App() {
             conn={net.conn}
             lastEmojiAt={lastEmojiAt}
             confirmLeave={confirmLeave}
+            copied={copied}
+            showLink={showLink}
             play={play}
             onRoll={() => send({ type: "roll" })}
             onSend={send}
             onPulsePair={setPulsePair}
             onEmoji={sendEmoji}
+            onCopy={copyInvite}
             onAskLeave={() => setConfirmLeave(true)}
             onCancelLeave={() => setConfirmLeave(false)}
             onConfirmLeave={leaveHome}
@@ -340,6 +343,7 @@ export function App() {
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
+
 
 
 

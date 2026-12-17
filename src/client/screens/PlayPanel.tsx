@@ -9,6 +9,8 @@ import { DicePanel } from "../ui/DicePanel";
 import { EmojiBar } from "../ui/EmojiBar";
 import { GameLog } from "../ui/GameLog";
 import { PlayerStrip } from "../ui/PlayerStrip";
+import { Podium } from "../ui/Podium";
+import { RemovePrompt } from "../ui/RemovePrompt";
 import { RollBank } from "../ui/RollBank";
 import { TurnBanner } from "../ui/TurnBanner";
 
@@ -21,11 +23,14 @@ interface Props {
   conn: ConnState;
   lastEmojiAt: number | null;
   confirmLeave: boolean;
+  copied: boolean;
+  showLink: boolean;
   play: PlaySelection;
   onRoll: () => void;
   onSend: (message: ClientMessage) => void;
   onPulsePair: (ids: string[] | null) => void;
   onEmoji: (id: number) => void;
+  onCopy: () => void;
   onAskLeave: () => void;
   onCancelLeave: () => void;
   onConfirmLeave: () => void;
@@ -33,21 +38,40 @@ interface Props {
 }
 
 export function PlayPanel(props: Props) {
-  const { state, you, events, snap, emojis, conn, lastEmojiAt, confirmLeave, play } = props;
+  const { state, you, events, snap, emojis, conn, lastEmojiAt, confirmLeave, copied, showLink, play } = props;
   const showEmoji = you.role === "player";
   const lines = useGameLog(events, state, snap);
+  const finished = state.phase === "finished";
 
   return (
     <div className="room-panel play-panel">
       <div className="panel lobby-card play-card">
-        <TurnBanner state={state} you={you} hint={play.hint} />
-        <GameLog lines={lines} />
-        <DicePanel state={state} you={you} events={events} onRoll={props.onRoll} />
-        <RollBank state={state} you={you} bankIndex={play.bankIndex} onPick={play.pick} />
-        {play.ask !== null ? (
-          <CaptureChooser ask={play.ask} state={state} onChoose={play.chooseCapture} onCancel={play.cancelAsk} />
-        ) : null}
-        <ActionButtons state={state} you={you} onSend={props.onSend} onPulsePair={props.onPulsePair} />
+        {finished ? (
+          <Podium
+            state={state}
+            you={you}
+            copied={copied}
+            showLink={showLink}
+            confirmLeave={confirmLeave}
+            onSend={props.onSend}
+            onCopy={props.onCopy}
+            onAskLeave={props.onAskLeave}
+            onCancelLeave={props.onCancelLeave}
+            onConfirmLeave={props.onConfirmLeave}
+          />
+        ) : (
+          <>
+            <TurnBanner state={state} you={you} hint={play.hint} />
+            <RemovePrompt state={state} you={you} onSend={props.onSend} />
+            <GameLog lines={lines} />
+            <DicePanel state={state} you={you} events={events} onRoll={props.onRoll} />
+            <RollBank state={state} you={you} bankIndex={play.bankIndex} onPick={play.pick} />
+            {play.ask !== null ? (
+              <CaptureChooser ask={play.ask} state={state} onChoose={play.chooseCapture} onCancel={play.cancelAsk} />
+            ) : null}
+            <ActionButtons state={state} you={you} onSend={props.onSend} onPulsePair={props.onPulsePair} />
+          </>
+        )}
         <PlayerStrip state={state} you={you} emojis={emojis} onRemove={props.onRemove} />
       </div>
 
@@ -56,8 +80,8 @@ export function PlayPanel(props: Props) {
           <div className="status-line">
             <span className="badge">{conn === "open" ? "connected" : conn}</span>
           </div>
-          <button className="btn" onClick={props.onAskLeave}>Leave</button>
-          {confirmLeave ? (
+          {!finished ? <button className="btn" onClick={props.onAskLeave}>Leave</button> : null}
+          {!finished && confirmLeave ? (
             <div className="inpage-confirm" role="dialog" aria-label="Leave room?">
               <p>Leave this room?</p>
               <button className="btn danger" onClick={props.onConfirmLeave}>Leave room</button>

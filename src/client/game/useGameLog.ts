@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import type { EventBatch, PublicState } from "../../shared/room/protocol";
 import { describeBatch } from "./log";
+import { hostChange } from "./podium";
 
 export interface LogLine {
   id: number;
@@ -11,11 +12,14 @@ export interface LogState {
   lines: LogLine[];
   lastSeq: number;
   nextId: number;
+  hostSeat: PublicState["hostSeat"] | null;
+  phase: PublicState["phase"] | null;
+  hasState: boolean;
 }
 
 const MAX_LINES = 40;
 
-export const emptyLog = (): LogState => ({ lines: [], lastSeq: 0, nextId: 1 });
+export const emptyLog = (): LogState => ({ lines: [], lastSeq: 0, nextId: 1, hostSeat: null, phase: null, hasState: false });
 
 /** Pure: append one described batch, capping at 40 lines. */
 export function appendBatch(
@@ -33,6 +37,9 @@ export function appendBatch(
   return { lines: out.slice(-MAX_LINES), nextId: id };
 }
 
+const appendText = (lines: LogLine[], text: string, nextId: number): { lines: LogLine[]; nextId: number } =>
+  ({ lines: [...lines, { id: nextId, text }].slice(-MAX_LINES), nextId: nextId + 1 });
+
 /** Pure: dedupe by seq; on snap add one reconnect line and do not replay. */
 export function reduceLog(
   log: LogState,
@@ -40,14 +47,41 @@ export function reduceLog(
   state: PublicState | null,
   snap: boolean,
 ): LogState {
-  if (batch === null || state === null) return log;
-  if (batch.seq <= log.lastSeq) return log;
-  if (snap) {
-    const line = { id: log.nextId, text: "Reconnected - showing the latest board." };
-    return { lines: [...log.lines, line].slice(-MAX_LINES), lastSeq: batch.seq, nextId: log.nextId + 1 };
+  if (state === null) return log;
+
+  let lines = log.lines;
+  let nextId = log.nextId;
+  let lastSeq = log.lastSeq;
+
+  const rematch = log.phase === "finished" && (state.phase === "lobby" || state.phase === "playing");
+  if (rematch) {
+    const cleared = appendText([], "Rematch started.", 1);
+    lines = cleared.lines;
+    nextId = cleared.nextId;
+    lastSeq = batch?.seq ?? lastSeq;
   }
-  const next = appendBatch(log.lines, batch, state, log.nextId);
-  return { ...next, lastSeq: batch.seq };
+
+  const hostLine = hostChange(log.hostSeat, state, log.hasState);
+  if (hostLine !== null) {
+    const out = appendText(lines, hostLine, nextId);
+    lines = out.lines;
+    nextId = out.nextId;
+  }
+
+  if (batch !== null && batch.seq > lastSeq) {
+    if (snap && !rematch) {
+      const out = appendText(lines, "Reconnected - showing the latest board.", nextId);
+      lines = out.lines;
+      nextId = out.nextId;
+    } else if (!snap || rematch) {
+      const out = appendBatch(lines, batch, state, nextId);
+      lines = out.lines;
+      nextId = out.nextId;
+    }
+    lastSeq = batch.seq;
+  }
+
+  return { lines, lastSeq, nextId, hostSeat: state.hostSeat, phase: state.phase, hasState: true };
 }
 
 export function useGameLog(

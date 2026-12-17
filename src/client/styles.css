@@ -405,3 +405,13 @@ button.board-tile:focus-visible { outline: 3px solid var(--accent); outline-offs
 @media (max-width: 700px), (orientation: portrait) {
   .log-list { max-height: min(18dvh, 120px); }
 }
+/* M8c2 podium + remove prompt */
+.remove-prompt { border: 2px solid #d7b45a; border-radius: var(--radius-sm); padding: 8px; background: rgba(215,180,90,0.14); display: flex; flex-direction: column; gap: 8px; }
+.remove-prompt-text { display: flex; gap: 8px; align-items: flex-start; line-height: 1.3; }
+.podium { display: flex; flex-direction: column; gap: 10px; }
+.podium-list { display: flex; flex-direction: column; gap: 6px; }
+.podium-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: rgba(0,0,0,0.16); }
+.podium-row.removed { opacity: 0.6; }
+.podium-medal { width: 2.2rem; font-weight: 700; color: var(--accent); }
+.podium-name { flex: 1; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.podium-place { color: var(--text-muted); font-size: 0.9rem; }

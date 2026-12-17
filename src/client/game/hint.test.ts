@@ -40,3 +40,10 @@ describe("turnHint", () => {
     expect(turnHint({ ...base, legal: makeLegal({ moves: [] }) }, viewer())).toBe("Moving on...");
   });
 });
+  it("shows away tag when waiting for an away player", () => {
+    const state = makeState({
+      turn: 1,
+      players: [makePublicPlayer(0), makePublicPlayer(1, { name: "Ben", away: true }), null, null],
+    });
+    expect(turnHint(state, viewer())).toBe("Waiting for Ben (away)...");
+  });
