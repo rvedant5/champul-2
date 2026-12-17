@@ -53,17 +53,17 @@ function useFps(enabled: boolean) {
     if (!enabled) return;
     let raf = 0;
     let last = performance.now();
-    const samples: number[] = [];
+    const samples: Array<{ t: number; fps: number }> = [];
     const loop = (now: number) => {
       const dt = now - last;
       last = now;
-      if (dt > 0 && dt < 1000) samples.push(1000 / dt);
+      if (dt > 0 && dt < 1000) samples.push({ t: now, fps: 1000 / dt });
       const cutoff = now - 5000;
-      // keep rough window by count
-      while (samples.length > 300) samples.shift();
+      while (samples.length > 0 && samples[0].t < cutoff) samples.shift();
       if (samples.length > 0) {
-        const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
-        const min = Math.min(...samples);
+        const values = samples.map((s) => s.fps);
+        const avg = values.reduce((a, b) => a + b, 0) / values.length;
+        const min = Math.min(...values);
         setFps({ avg, min });
       }
       raf = requestAnimationFrame(loop);
