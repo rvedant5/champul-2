@@ -2,10 +2,12 @@
 import type { Seat } from "../../shared/types";
 import type { ConnState, NetEmoji } from "../net/reducer";
 import type { PlaySelection } from "../game/usePlaySelection";
+import { useGameLog } from "../game/useGameLog";
 import { ActionButtons } from "../ui/ActionButtons";
 import { CaptureChooser } from "../ui/CaptureChooser";
 import { DicePanel } from "../ui/DicePanel";
 import { EmojiBar } from "../ui/EmojiBar";
+import { GameLog } from "../ui/GameLog";
 import { PlayerStrip } from "../ui/PlayerStrip";
 import { RollBank } from "../ui/RollBank";
 import { TurnBanner } from "../ui/TurnBanner";
@@ -14,6 +16,7 @@ interface Props {
   state: PublicState;
   you: Viewer;
   events: EventBatch | null;
+  snap: boolean;
   emojis: NetEmoji[];
   conn: ConnState;
   lastEmojiAt: number | null;
@@ -30,13 +33,15 @@ interface Props {
 }
 
 export function PlayPanel(props: Props) {
-  const { state, you, events, emojis, conn, lastEmojiAt, confirmLeave, play } = props;
+  const { state, you, events, snap, emojis, conn, lastEmojiAt, confirmLeave, play } = props;
   const showEmoji = you.role === "player";
+  const lines = useGameLog(events, state, snap);
 
   return (
     <div className="room-panel play-panel">
       <div className="panel lobby-card play-card">
         <TurnBanner state={state} you={you} hint={play.hint} />
+        <GameLog lines={lines} />
         <DicePanel state={state} you={you} events={events} onRoll={props.onRoll} />
         <RollBank state={state} you={you} bankIndex={play.bankIndex} onPick={play.pick} />
         {play.ask !== null ? (

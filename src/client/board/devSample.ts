@@ -1,4 +1,4 @@
-import type { PublicPlayer, PublicState } from "../../shared/room/protocol";
+﻿import type { PublicPlayer, PublicState } from "../../shared/room/protocol";
 import type { Seat, Token } from "../../shared/types";
 
 const player = (seat: Seat, name: string): PublicPlayer => ({
@@ -44,9 +44,10 @@ export function buildDevBoardState(): PublicState {
       // Green spread on outer/inner.
       tok("3-0", 3, "outer", 5),
       tok("3-1", 3, "inner", 0),
-      // Two red tokens in goal.
+      // Two seats in goal (one pile shows a count).
       tok("0-g0", 0, "goal", 0),
       tok("0-g1", 0, "goal", 0),
+      tok("1-g0", 1, "goal", 0),
       // Remaining tokens placed legally elsewhere.
       tok("1-3", 1, "outer", 9),
       tok("2-2", 2, "home", 8),

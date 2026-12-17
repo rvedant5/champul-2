@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { GOAL, HOME_OUTER_INDEX, outerCoord } from "../../shared/board";
 import type { PublicPlayer, PublicState } from "../../shared/room/protocol";
 import type { Seat, Token, Zone } from "../../shared/types";
+import { buildDevBoardState } from "./devSample";
 import { viewTurns } from "./rotate";
-import { boardUnits, placeUnits } from "./units";
+import { boardUnits, goalCount, goalPiles, placeUnits } from "./units";
 
 const player = (seat: Seat): PublicPlayer => ({
   seat,
@@ -74,12 +75,11 @@ describe("board units", () => {
     expect(units[0]).toMatchObject({ isDouble: true, tokenIds: ["0-0", "0-1"], key: "unit:u1" });
   });
 
-  it("marks goal tokens and skips removed tokens", () => {
+  it("excludes goal and removed tokens from normal placement", () => {
     const goal = [token("0-0", 0, "goal", 0), token("1-0", 1, "goal", 0)];
-    const placed = placeUnits(boardUnits(state([...goal, token("2-0", 2, "removed", 0)])), 0);
-    expect(placed).toHaveLength(2);
-    expect(placed.every((unit) => unit.inGoal && unit.coord[0] === GOAL[0] && unit.coord[1] === GOAL[1])).toBe(true);
-    expect(placed.map((unit) => unit.seat)).toEqual([0, 1]);
+    const placed = placeUnits(boardUnits(state([...goal, token("2-0", 2, "removed", 0), token("3-0", 3, "outer", 5)])), 0);
+    expect(placed.map((unit) => unit.seat)).toEqual([3]);
+    expect(placed.every((unit) => !unit.inGoal)).toBe(true);
   });
 
   it("rotates a red home token to the bottom for a seated Red viewer", () => {
@@ -90,5 +90,58 @@ describe("board units", () => {
   it("produces identical placements for identical inputs", () => {
     const tokens = [token("1-0", 1, "outer", 8), token("2-0", 2, "outer", 8), token("0-0", 0, "goal", 0)];
     expect(placeUnits(boardUnits(state(tokens)), 1)).toEqual(placeUnits(boardUnits(state(tokens)), 1));
+  });
+});
+
+describe("goalPiles", () => {
+  it("returns none when no token is in the goal", () => {
+    expect(goalPiles(boardUnits(state([token("0-0", 0, "home", 0)])))).toEqual([]);
+  });
+
+  it("groups one seat with 1, 2, and 4 tokens", () => {
+    expect(goalPiles(boardUnits(state([token("0-0", 0, "goal", 0)])))).toEqual([{ seat: 0, color: "red", count: 1 }]);
+    expect(goalPiles(boardUnits(state([token("0-0", 0, "goal", 0), token("0-1", 0, "goal", 0)])))).toEqual([
+      { seat: 0, color: "red", count: 2 },
+    ]);
+    expect(goalPiles(boardUnits(state([0, 1, 2, 3].map((i) => token(`0-${i}`, 0, "goal", 0)))))).toEqual([
+      { seat: 0, color: "red", count: 4 },
+    ]);
+  });
+
+  it("counts a double in the goal as two tokens", () => {
+    const goal = [token("1-0", 1, "goal", 0, "u1"), token("1-1", 1, "goal", 0, "u1")];
+    expect(goalPiles(boardUnits(state(goal)))).toEqual([{ seat: 1, color: "blue", count: 2 }]);
+  });
+
+  it("returns two seats in stable seat order", () => {
+    const goal = [token("2-0", 2, "goal", 0), token("0-0", 0, "goal", 0), token("0-1", 0, "goal", 0)];
+    expect(goalPiles(boardUnits(state(goal)))).toEqual([
+      { seat: 0, color: "red", count: 2 },
+      { seat: 2, color: "yellow", count: 1 },
+    ]);
+  });
+
+  it("shows two seats for the dev board sample", () => {
+    expect(goalPiles(boardUnits(buildDevBoardState()))).toEqual([
+      { seat: 0, color: "red", count: 2 },
+      { seat: 1, color: "blue", count: 1 },
+    ]);
+  });
+});
+
+describe("goalCount", () => {
+  it("returns 0 when no tokens are in the goal", () => {
+    expect(goalCount(state([token("0-0", 0, "home", 0)]), 0)).toBe(0);
+  });
+
+  it("counts goal tokens per seat including doubles as two", () => {
+    const goal = [
+      token("0-0", 0, "goal", 0),
+      token("0-1", 0, "goal", 0, "u1"),
+      token("0-2", 0, "goal", 0, "u1"),
+      token("1-0", 1, "goal", 0),
+    ];
+    expect(goalCount(state(goal), 0)).toBe(3);
+    expect(goalCount(state(goal), 1)).toBe(1);
   });
 });

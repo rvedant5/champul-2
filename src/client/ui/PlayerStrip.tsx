@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+﻿import type { CSSProperties } from "react";
 import type { PublicState, Viewer } from "../../shared/room/protocol";
 import type { Seat } from "../../shared/types";
 import type { NetEmoji } from "../net/reducer";
+import { goalCount } from "../board/units";
 import { canRemove, seatCards } from "../screens/lobby";
 import { defaultSkin } from "../skin/skin";
 import { Slime } from "./Slime";
@@ -26,6 +27,7 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
           const style = {
             "--card-color": defaultSkin.seats[card.colorKey].main,
           } as CSSProperties & Record<string, string | number>;
+          const home = goalCount(state, card.seat);
 
           return (
             <div
@@ -56,6 +58,7 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
                     {card.isHost ? <span className="mini-badge">HOST</span> : null}
                     {card.away ? <span className="mini-badge away">AWAY</span> : null}
                     {card.place !== null ? <span className="mini-badge">{PLACES[card.place - 1] ?? card.place}</span> : null}
+                    {state.phase !== "lobby" && !card.removed ? <span className="mini-badge">home {home}/4</span> : null}
                     {card.removed ? <span className="mini-badge removed">REMOVED</span> : null}
                   </span>
                   {onRemove && canRemove(state, you, card.seat) ? (

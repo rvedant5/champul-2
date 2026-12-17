@@ -1,12 +1,13 @@
-import type { CSSProperties } from "react";
+﻿import type { CSSProperties } from "react";
 import type { PublicState } from "../../shared/room/protocol";
 import type { Coord, Seat } from "../../shared/types";
 import { defaultSkin } from "../skin/skin";
+import { Slime } from "../ui/Slime";
 import { useStageSize } from "../ui/useStageSize";
 import { clusterLayout } from "./cluster";
-import { unrotateCoord, viewTurns } from "./rotate";
+import { rotateCoord, unrotateCoord, viewTurns } from "./rotate";
 import { tileImageFor, tileKind } from "./tiles";
-import { boardUnits, placeUnits } from "./units";
+import { boardUnits, goalPiles, placeUnits } from "./units";
 import { TokenView } from "./TokenView";
 
 interface Destination {
@@ -83,7 +84,10 @@ export function Board({
     }
   }
 
-  const placed = boardPx > 0 ? placeUnits(boardUnits(state), turns) : [];
+  const units = boardPx > 0 ? boardUnits(state) : [];
+  const placed = placeUnits(units, turns);
+  const piles = goalPiles(units);
+  const goalCell = rotateCoord([2, 2], turns);
 
   const frameStyle: CSSProperties & Record<string, string | number> = {
     width: boardPx > 0 ? `${boardPx}px` : "100%",
@@ -108,8 +112,7 @@ export function Board({
           <div className="board-grid" style={gridStyle}>{cells}</div>
           <div className="token-layer" style={{ top: `${padPx}px`, left: `${padPx}px`, width: `${gridPx}px`, height: `${gridPx}px` }}>
             {placed.map((unit) => {
-              const base = clusterLayout(unit.slotCount)[unit.slot] ?? { x: 50, y: 50, scale: 1 };
-              const point = unit.inGoal ? { x: 50, y: 50, scale: base.scale } : base;
+              const point = clusterLayout(unit.slotCount)[unit.slot] ?? { x: 50, y: 50, scale: 1 };
               const isSelected = selected !== null && idKey(unit.tokenIds) === idKey(selected);
               const isPulsing = pulseUnits !== null && pulseUnits.some((id) => unit.tokenIds.includes(id));
               return (
@@ -122,6 +125,40 @@ export function Board({
                   selected={isSelected}
                   pulsing={isPulsing}
                 />
+              );
+            })}
+            {piles.map((pile, index) => {
+              const point = clusterLayout(piles.length)[index] ?? { x: 50, y: 50, scale: 1 };
+              const baseScale = Math.max(0.5, cellPx / skin.board.tileSize);
+              const scale = point.scale * 0.55 * baseScale;
+              const boxW = skin.tokens.crop.w * scale;
+              const boxH = skin.tokens.crop.h * scale;
+              const native = scale;
+              const seatColor = skin.seats[pile.color].main;
+              return (
+                <div
+                  key={`goal-${pile.seat}`}
+                  className="token-view goal"
+                  style={{
+                    left: `${(goalCell[1] + point.x / 100) * 20}%`,
+                    top: `${(goalCell[0] + point.y / 100) * 20}%`,
+                    width: `${boxW}px`,
+                    height: `${boxH}px`,
+                    marginLeft: `${-boxW / 2}px`,
+                    marginTop: `${-boxH / 2}px`,
+                    zIndex: 30 + index,
+                  }}
+                  aria-label={`${pile.color} goal pile ${pile.count}`}
+                >
+                  <img
+                    src={skin.board.tokenShadow}
+                    alt=""
+                    className="token-shadow pixel"
+                    style={{ width: `${24 * native}px`, height: `${10 * native}px`, bottom: `${-1 * native}px` }}
+                  />
+                  <Slime color={pile.color} anim="idle" scale={scale} label={`${pile.color} slime`} />
+                  {pile.count > 1 ? <span className="token-badge" style={{ background: seatColor }}>x{pile.count}</span> : null}
+                </div>
               );
             })}
           </div>

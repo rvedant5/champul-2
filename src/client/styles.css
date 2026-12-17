@@ -395,3 +395,13 @@ button.board-tile:focus-visible { outline: 3px solid var(--accent); outline-offs
   .board-tile.selectable, .token-view.pulsing { animation: none; }
 }
 
+/* M8c1 goal piles + log */
+.goal-pile { opacity: 0.85; }
+.game-log { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.log-toggle { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; min-height: 32px; }
+.log-ticker { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-list { max-height: min(28dvh, 180px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+.log-line { font-size: 0.85rem; color: var(--text); line-height: 1.3; }
+@media (max-width: 700px), (orientation: portrait) {
+  .log-list { max-height: min(18dvh, 120px); }
+}

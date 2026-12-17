@@ -1,7 +1,7 @@
 import { GOAL, SEAT_COLOR_KEYS } from "../../shared/board";
 import { tokenCoord } from "../../shared/engine/occupancy";
 import type { PublicState } from "../../shared/room/protocol";
-import type { Coord, Token } from "../../shared/types";
+import type { Coord, Seat, Token } from "../../shared/types";
 import { rotateCoord } from "./rotate";
 
 export type ColorKey = (typeof SEAT_COLOR_KEYS)[number];
@@ -20,6 +20,12 @@ export interface PlacedUnit extends BoardUnit {
   cell: Coord;
   slot: number;
   slotCount: number;
+}
+
+export interface GoalPile {
+  seat: Seat;
+  color: ColorKey;
+  count: number;
 }
 
 interface Candidate extends BoardUnit {
@@ -87,11 +93,37 @@ function compareCells(a: string, b: string): number {
   return aRow - bRow || aCol - bCol;
 }
 
-/** Rotate cells, then assign stable slots inside each cell so stacks never flicker. */
+/** Goal tokens are drawn as seat piles, not normal movable units. */
+export function goalPiles(units: readonly BoardUnit[]): GoalPile[] {
+  const counts = new Map<Seat, GoalPile>();
+  for (const unit of units) {
+    if (!unit.inGoal) continue;
+    const existing = counts.get(unit.seat);
+    const count = unit.tokenIds.length;
+    if (existing === undefined) {
+      counts.set(unit.seat, { seat: unit.seat, color: unit.color, count });
+    } else {
+      existing.count += count;
+    }
+  }
+  return [...counts.values()].sort((a, b) => a.seat - b.seat);
+}
+
+/** Count of a seat's tokens that have reached the goal. */
+export function goalCount(state: PublicState, seat: Seat): number {
+  let count = 0;
+  for (const token of state.tokens) {
+    if (token.seat === seat && token.zone === "goal") count += 1;
+  }
+  return count;
+}
+
+/** Rotate on-board cells, then assign stable slots; goal units are excluded. */
 export function placeUnits(units: readonly BoardUnit[], turns: number): PlacedUnit[] {
   const groups = new Map<string, Candidate[]>();
 
   for (const unit of units) {
+    if (unit.inGoal) continue;
     const cell = rotateCoord(unit.coord, turns);
     const key = cellKey(cell);
     const group = groups.get(key) ?? [];
