@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import type { EventBatch, PublicState } from "../../../shared/room/protocol";
+import type { EventBatch } from "../../../shared/room/protocol";
 import type { Token } from "../../../shared/types";
 import { makeState } from "../../game/testKit";
 import { planMotion } from "./plan";
@@ -18,7 +18,7 @@ describe("planMotion", () => {
     const prev = makeState({ tokens: [tok("0-0")] });
     const next = makeState({ tokens: [{ ...tok("0-0"), zone: "outer", pos: 2 }] });
     const jobs = planMotion(prev, next, batch([
-      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "home", pos: 0 }, to: { zone: "outer", index: 2, coord: [3, 4] }, path: [[4, 2], [4, 3], [4, 4]] },
+      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "home", pos: 0 }, to: { zone: "outer", pos: 2, loop: false }, path: [[4, 2], [4, 3], [4, 4]] },
     ]));
     expect(jobs).toEqual([
       { kind: "walk", unitTokenIds: ["0-0"], path: [[4, 2], [4, 3], [4, 4]], startSlotFrom: "prev", seat: 0 },
@@ -27,7 +27,7 @@ describe("planMotion", () => {
 
   it("makes one walk job for a double (2 ids)", () => {
     const jobs = planMotion(makeState(), makeState(), batch([
-      { type: "move", seat: 1, tokenIds: ["1-1", "1-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", index: 3, coord: [4, 1] }, path: [[4, 3], [4, 2], [4, 1]] },
+      { type: "move", seat: 1, tokenIds: ["1-1", "1-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", pos: 3, loop: false }, path: [[4, 3], [4, 2], [4, 1]] },
     ]));
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ kind: "walk", unitTokenIds: ["1-0", "1-1"] });
@@ -35,7 +35,7 @@ describe("planMotion", () => {
 
   it("creates a hold for a capture tied to the mover", () => {
     const jobs = planMotion(makeState(), makeState(), batch([
-      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", index: 2, coord: [4, 2] }, path: [[4, 3], [4, 2]] },
+      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", pos: 2, loop: false }, path: [[4, 3], [4, 2]] },
       { type: "capture", seat: 0, victimIds: ["2-0", "2-1"], victimSeats: [2, 2] },
     ]));
     expect(jobs[1]).toEqual({ kind: "hold", tokenIds: ["2-0", "2-1"], until: "walk-end", capturedBy: ["0-0"] });
@@ -58,8 +58,9 @@ describe("planMotion", () => {
 
   it("ignores a path shorter than 2 squares", () => {
     const jobs = planMotion(makeState(), makeState(), batch([
-      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", index: 1, coord: [4, 3] }, path: [[4, 3]] },
+      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "outer", pos: 1 }, to: { zone: "outer", pos: 1, loop: false }, path: [[4, 3]] },
     ]));
     expect(jobs).toEqual([]);
   });
 });
+
