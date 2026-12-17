@@ -9,13 +9,21 @@ interface Props {
   anim: SlimeAnim;
   scale?: number;
   label?: string;
+  iterations?: number | "infinite";
+  cycleMs?: number;
 }
 
-export function Slime({ color, anim, scale = 1, label }: Props) {
+export const slimeCycleSeconds = (frames: number, fps: number, cycleMs?: number): number =>
+  cycleMs !== undefined && Number.isFinite(cycleMs) && cycleMs > 0 ? cycleMs / 1000 : frames / fps;
+
+export function Slime({ color, anim, scale = 1, label, iterations, cycleMs }: Props) {
   const [broken, setBroken] = useState(false);
   const a = defaultSkin.tokens.anims[anim];
   const box = spriteBox(defaultSkin, color, anim, scale);
-  const delay = useMemo(() => -Math.random() * (a.frames / a.fps), [a.frames, a.fps]);
+  const baseDelay = useMemo(() => -Math.random() * (a.frames / a.fps), [a.frames, a.fps]);
+  const duration = slimeCycleSeconds(a.frames, a.fps, cycleMs);
+  const count: number | "infinite" = iterations ?? (anim === "idle" ? "infinite" : 1);
+  const delay = iterations === undefined ? baseDelay : 0;
 
   useEffect(() => { setBroken(false); }, [a.file]);
 
@@ -38,9 +46,10 @@ export function Slime({ color, anim, scale = 1, label }: Props) {
     backgroundSize: `${box.backgroundWidth}px ${box.backgroundHeight}px`,
     "--slime-start-x": `${box.backgroundX}px`,
     "--slime-shift": `-${box.backgroundWidth}px`,
-    "--slime-duration": `${a.frames / a.fps}s`,
+    "--slime-duration": `${duration}s`,
     "--slime-steps": String(a.frames),
     "--slime-delay": `${delay}s`,
+    "--slime-iterations": count === "infinite" ? "infinite" : String(count),
   };
 
   return (

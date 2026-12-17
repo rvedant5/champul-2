@@ -152,8 +152,8 @@
 .slime { display: inline-block; overflow: hidden; position: relative; flex: 0 0 auto; }
 .slime-probe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .slime-idle { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) infinite; animation-delay: var(--slime-delay); }
-.slime-move { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) infinite; animation-delay: var(--slime-delay); }
-.slime-die { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) 1; animation-delay: 0s; }
+.slime-move { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) var(--slime-iterations, 1); animation-delay: var(--slime-delay); animation-fill-mode: forwards; }
+.slime-die { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) 1; animation-delay: 0s; animation-fill-mode: forwards; }
 @keyframes slime-frames { from { background-position-x: var(--slime-start-x); } to { background-position-x: calc(var(--slime-start-x) + var(--slime-shift)); } }
 
 .slime-fallback { display: inline-block; border-radius: 40% 40% 45% 45%; border: 2px solid rgba(0,0,0,0.25); }
@@ -415,3 +415,6 @@ button.board-tile:focus-visible { outline: 3px solid var(--accent); outline-offs
 .podium-medal { width: 2.2rem; font-weight: 700; color: var(--accent); }
 .podium-name { flex: 1; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .podium-place { color: var(--text-muted); font-size: 0.9rem; }
+
+@keyframes token-hop { 0% { transform: translateY(0); } 50% { transform: translateY(calc(-1 * var(--hop-px, 0px))); } 100% { transform: translateY(0); } }
+.token-view.walking { will-change: transform; }

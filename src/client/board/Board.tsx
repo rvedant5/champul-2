@@ -1,10 +1,11 @@
 ﻿import type { CSSProperties } from "react";
-import type { PublicState } from "../../shared/room/protocol";
+import type { EventBatch, PublicState } from "../../shared/room/protocol";
 import type { Coord, Seat } from "../../shared/types";
 import { defaultSkin } from "../skin/skin";
 import { Slime } from "../ui/Slime";
 import { useStageSize } from "../ui/useStageSize";
 import { clusterLayout } from "./cluster";
+import { useBoardMotion } from "./motion/useBoardMotion";
 import { rotateCoord, unrotateCoord, viewTurns } from "./rotate";
 import { tileImageFor, tileKind } from "./tiles";
 import { boardUnits, goalPiles, placeUnits } from "./units";
@@ -26,6 +27,8 @@ interface Props {
   destinations?: Destination[];
   onCellTap?: (cell: Coord) => void;
   pulseUnits?: string[] | null;
+  events?: EventBatch | null;
+  snap?: boolean;
 }
 
 const same = (a: Coord, b: Coord): boolean => a[0] === b[0] && a[1] === b[1];
@@ -41,6 +44,8 @@ export function Board({
   destinations = [],
   onCellTap,
   pulseUnits = null,
+  events = null,
+  snap = false,
 }: Props) {
   const skin = defaultSkin;
   const stage = useStageSize();
@@ -51,6 +56,7 @@ export function Board({
   const cellPx = innerPx / 6; // 5 cells + 1 cell total padding (half each side)
   const padPx = cellPx / 2;
   const gridPx = cellPx * 5;
+  const motion = useBoardMotion({ state, events, snap, turns, cellPx });
 
   const cells = [];
   for (let row = 0; row < 5; row += 1) {
@@ -84,9 +90,10 @@ export function Board({
     }
   }
 
-  const units = boardPx > 0 ? boardUnits(state) : [];
+  const displayState = motion.displayState;
+  const units = boardPx > 0 ? boardUnits(displayState) : [];
   const placed = placeUnits(units, turns);
-  const piles = goalPiles(units);
+  const piles = goalPiles(boardUnits(state)); // piles use final state
   const goalCell = rotateCoord([2, 2], turns);
 
   const frameStyle: CSSProperties & Record<string, string | number> = {
@@ -115,6 +122,7 @@ export function Board({
               const point = clusterLayout(unit.slotCount)[unit.slot] ?? { x: 50, y: 50, scale: 1 };
               const isSelected = selected !== null && idKey(unit.tokenIds) === idKey(selected);
               const isPulsing = pulseUnits !== null && pulseUnits.some((id) => unit.tokenIds.includes(id));
+              const walk = motion.walks.get(idKey(unit.tokenIds));
               return (
                 <TokenView
                   key={unit.key}
@@ -124,6 +132,7 @@ export function Board({
                   isOwn={viewSeat !== null && unit.seat === viewSeat}
                   selected={isSelected}
                   pulsing={isPulsing}
+                  walk={walk}
                 />
               );
             })}

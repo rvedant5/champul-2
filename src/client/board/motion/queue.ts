@@ -4,23 +4,33 @@ import { MOTION } from "./config";
 
 export type RunningJob = Extract<MotionJob, { kind: "walk" }>;
 
+export interface HeldToken {
+  until: UnitKey;
+  prev?: { zone: string; pos: number; unitId: string | null };
+}
+
 export interface QueueState {
   running: Record<UnitKey, RunningJob | null>;
   waiting: Record<UnitKey, RunningJob[]>;
-  held: Record<string, { until: UnitKey }>;
+  held: Record<string, HeldToken>;
   dropped: boolean;
 }
 
 export const clear = (): QueueState => ({ running: {}, waiting: {}, held: {}, dropped: false });
 
 /** Enqueue a job. Walks queue per unit; holds register victim -> mover. */
-export function enqueue(queue: QueueState, job: MotionJob): QueueState {
+export function enqueue(
+  queue: QueueState,
+  job: MotionJob,
+  prevToken?: (id: string) => { zone: string; pos: number; unitId: string | null } | null,
+): QueueState {
   if (job.kind === "hold") {
     const until = idKey(job.capturedBy);
     if (job.tokenIds.length === 0) return queue;
     const held = { ...queue.held };
     for (const tokenId of job.tokenIds) {
-      held[tokenId] = { until };
+      const prev = prevToken?.(tokenId) ?? undefined;
+      held[tokenId] = prev ? { until, prev } : { until };
     }
     return { ...queue, held };
   }

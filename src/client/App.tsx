@@ -165,6 +165,8 @@ export function App() {
           destinations={play.destinations}
           onCellTap={play.onCellTap}
           pulseUnits={pulsePair}
+          events={net.events}
+          snap={net.snap}
         />
       );
     }
@@ -343,6 +345,7 @@ export function App() {
 
   return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
 }
+
 
 
 
