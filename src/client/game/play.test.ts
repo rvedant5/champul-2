@@ -24,7 +24,7 @@ const oneMoveState = (): PublicState =>
   makeState({
     players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
     legal: makeLegal({
-      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 }, path: [[2, 3], [4, 2]] })],
+      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: false }, path: [[2, 3], [4, 2]] })],
     }),
   });
 
@@ -35,7 +35,7 @@ describe("bankChips", () => {
         makePublicPlayer(0, { rollBank: [{ value: 2, bonus: false }, { value: 8, bonus: true }] }),
         makePublicPlayer(1),
       ],
-      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 } })] }),
+      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: false } })] }),
     });
 
     expect(bankChips(state, me, 0).map((chip) => ({ value: chip.value, selectable: chip.selectable, selected: chip.selected }))).toEqual([
@@ -50,8 +50,8 @@ describe("bankChips", () => {
 describe("autoSelectBankIndex", () => {
   it("picks the lowest usable index and keeps a valid selection", () => {
     const legal = makeLegal({ moves: [
-      makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 } }),
-      makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: 0 } }),
+      makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: false } }),
+      makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false } }),
     ] });
     expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(1);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 2)).toBe(2);
@@ -99,8 +99,8 @@ describe("reduceCellTap", () => {
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }, { value: 2, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 }, path: [[2, 3], [4, 2]] }),
-          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: 0 }, path: [[2, 3], [4, 2], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: false }, path: [[2, 3], [4, 2]] }),
+          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[2, 3], [4, 2], [4, 1]] }),
         ],
       }),
     });
@@ -128,8 +128,8 @@ describe("reduceCellTap", () => {
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3, loop: 0 }, path: [[4, 0], [4, 1]] }),
-          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3, loop: 0 }, path: [[4, 0], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3, loop: false }, path: [[4, 0], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3, loop: false }, path: [[4, 0], [4, 1]] }),
         ],
       }),
     });
@@ -149,7 +149,7 @@ describe("reduceCellTap", () => {
     const move = makeMove({
       bankIndex: 0,
       tokenIds: ["0-0"],
-      to: { zone: "outer", pos: 5, loop: 0 },
+      to: { zone: "outer", pos: 5, loop: false },
       path: [[4, 2], [3, 1]],
       capture: { kind: "needs_choice", seats: [1, 2] },
     });
@@ -194,3 +194,4 @@ describe("helpers", () => {
     expect(playSelectionStart(2)).toEqual({ bankIndex: 2, unit: null, cycle: 0 });
   });
 });
+
