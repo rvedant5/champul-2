@@ -9,7 +9,7 @@ import { walkOffsets, walkTimeline } from "./keyframes";
 import { planMotion } from "./plan";
 import { clear, enqueue, finish, shouldSnap, type QueueState, type RunningJob } from "./queue";
 import { prefersReducedMotion } from "./reducedMotion";
-import { motionDebug, motionDebugEnabled } from "./debug";
+import { motionDebug } from "./debug";
 
 export interface WalkSpec {
   key: string; // unit lookup key
