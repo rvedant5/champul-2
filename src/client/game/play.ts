@@ -210,6 +210,7 @@ const resolveMoveForUnit = (
   state: PublicState,
   sel: CellSelection,
   unitIds: readonly string[],
+  groupSize: number,
 ): CellTapResult => {
   const unitMoves = (state.legal?.moves ?? []).filter((m) => sameIds(m.tokenIds, unitIds));
   if (unitMoves.length === 0) return { sel: emptySelection(sel.bankIndex), send: null, ask: null, hint: null };
@@ -218,7 +219,10 @@ const resolveMoveForUnit = (
   if (sel.bankIndex !== null) {
     const move = moveForBankIndex(unitMoves, sel.bankIndex);
     if (move === null) return { sel: emptySelection(sel.bankIndex), send: null, ask: null, hint: null };
-    // Single explicit roll: move immediately (roll+slime is enough).
+    // When stack cycling is possible, first tap selects; second tap (same selected) moves.
+    if (groupSize > 1 && !sameIds(unitIds, sel.unit)) {
+      return { sel: { bankIndex: sel.bankIndex, unit: sortedIds(unitIds), cycle: sel.cycle }, send: null, ask: null, hint: null };
+    }
     return outcome(sel, move);
   }
 
@@ -229,6 +233,11 @@ const resolveMoveForUnit = (
     const bankIndex = value === undefined ? null : lowestIndexForValue(state, unitMoves, value);
     const move = bankIndex === null ? null : moveForBankIndex(unitMoves, bankIndex);
     if (move === null) return { sel, send: null, ask: null, hint: null };
+    if (groupSize > 1) {
+      // Stacked units: select first so user can cycle/confirm.
+      return { sel: { bankIndex, unit: sortedIds(unitIds), cycle: sel.cycle }, send: null, ask: null, hint: null };
+    }
+    // Unambiguous: roll+slime is enough.
     return outcome({ ...sel, bankIndex }, move);
   }
 
@@ -280,7 +289,7 @@ export function reduceCellTap(
   // Tap another movable square.
   const first = group[0];
   if (first !== undefined) {
-    return resolveMoveForUnit(state, { ...sel, unit: sortedIds(first.unit.tokenIds), cycle: 0 }, first.unit.tokenIds);
+    return resolveMoveForUnit(state, { ...sel, unit: sortedIds(first.unit.tokenIds), cycle: 0 }, first.unit.tokenIds, group.length);
   }
 
   // Anything else clears the selection.

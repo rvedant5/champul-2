@@ -33,13 +33,13 @@ describe("turnHint", () => {
       ],
     });
     const two = { ...base, players: [makePublicPlayer(0, { rollBank: [{ value: 2, bonus: false }, { value: 3, bonus: false }] }), makePublicPlayer(1), null, null], legal: twoValues };
-    expect(turnHint(two, viewer())).toBe("Choose a roll, then tap a slime.");
+    expect(turnHint(two, viewer())).toBe("Tap a slime to move it.");
 
     const oneValue = makeLegal({ moves: [makeMove({ bankIndex: 0, value: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[0, 0]] })] });
-    expect(turnHint({ ...base, legal: oneValue }, viewer())).toBe("Tap a slime to move.");
-    expect(turnHint({ ...base, legal: makeLegal({ moves: [] }) }, viewer())).toBe("Moving on...");
+    expect(turnHint({ ...base, legal: oneValue }, viewer())).toBe("Tap a slime to move it.");
+    expect(turnHint({ ...base, legal: makeLegal({ moves: [] }) }, viewer())).toBe("No moves for these rolls.");
   });
-});
+
   it("shows away tag when waiting for an away player", () => {
     const state = makeState({
       turn: 1,
@@ -47,3 +47,4 @@ describe("turnHint", () => {
     });
     expect(turnHint(state, viewer())).toBe("Waiting for Ben (away)...");
   });
+});

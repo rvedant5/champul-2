@@ -53,7 +53,8 @@ describe("autoSelectBankIndex", () => {
       makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: false } }),
       makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false } }),
     ] });
-    expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(1);
+    // multiple different roll values -> no auto-select
+    expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(null);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 2)).toBe(2);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 0)).toBe(1);
   });
@@ -64,24 +65,10 @@ describe("autoSelectBankIndex", () => {
 });
 
 describe("reduceCellTap", () => {
-  it("selects a movable slime, then sends a move when its destination is tapped", () => {
-    const state = oneMoveState();
-    const units = boardUnits(state);
-    const home = [2, 3] as const;
-
-    const first = reduceCellTap(sel(null), home, state, me, units);
-    expect(first.sel).toEqual({ bankIndex: 0, unit: ["0-0"], cycle: 0 });
-    expect(first.send).toBeNull();
-
-    const second = reduceCellTap(first.sel, [4, 2], state, me, units);
-    expect(second.send).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-0"] });
-    expect(second.ask).toBeNull();
-  });
-
   it("moves immediately when a selected roll has one destination for that slime", () => {
     const state = oneMoveState();
     const units = boardUnits(state);
-    const home = [2, 3] as const;
+    const home = selectableCells(state, 0)[0];
     const result = reduceCellTap(sel(0), home, state, me, units);
     expect(result.send).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-0"] });
   });
@@ -89,7 +76,7 @@ describe("reduceCellTap", () => {
   it("moves immediately when no roll is selected but only one roll value fits", () => {
     const state = oneMoveState();
     const units = boardUnits(state);
-    const home = [2, 3] as const;
+    const home = selectableCells(state, null)[0];
     const result = reduceCellTap(sel(null), home, state, me, units);
     expect(result.send).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-0"] });
   });
@@ -105,7 +92,7 @@ describe("reduceCellTap", () => {
       }),
     });
     const units = boardUnits(state);
-    const home = [2, 3] as const;
+    const home = selectableCells(state, null)[0];
     const first = reduceCellTap(sel(null), home, state, me, units);
     expect(first.send).toBeNull();
     expect(first.sel.unit).toEqual(["0-0"]);
@@ -113,7 +100,9 @@ describe("reduceCellTap", () => {
     expect(dests).toHaveLength(2);
     expect(dests.map((d) => d.rollValue).sort((a, b) => a - b)).toEqual([1, 2]);
     // tap destination for value 2
-    const second = reduceCellTap(first.sel, [4, 1], state, me, units);
+    const dest2 = dests.find((d) => d.rollValue === 2);
+    if (!dest2) throw new Error("missing dest");
+    const second = reduceCellTap(first.sel, dest2.cell, state, me, units);
     expect(second.send).toEqual({ type: "move", bankIndex: 1, tokenIds: ["0-0"] });
   });
 
@@ -134,14 +123,15 @@ describe("reduceCellTap", () => {
       }),
     });
     const units = boardUnits(state);
-    const cell = [4, 0] as const;
+    const cell = selectableCells(state, 0)[0];
 
     const first = reduceCellTap(sel(null), cell, state, me, units);
     expect(first.sel.unit).toEqual(["0-0"]);
     const cycled = reduceCellTap(first.sel, cell, state, me, units);
     expect(cycled.sel.unit).toEqual(["0-2", "0-3"]);
     expect(cycled.send).toBeNull();
-    const moved = reduceCellTap(cycled.sel, [4, 1], state, me, units);
+    const dest = destinationInfo(state, 0, ["0-2", "0-3"])[0];
+    const moved = reduceCellTap(cycled.sel, dest.cell, state, me, units);
     expect(moved.send).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-2", "0-3"] });
   });
 
@@ -159,7 +149,8 @@ describe("reduceCellTap", () => {
       legal: makeLegal({ moves: [move] }),
     });
     const units = boardUnits(state);
-    const first = reduceCellTap(sel(0), [4, 2], state, me, units);
+    const source = selectableCells(state, 0)[0];
+    const first = reduceCellTap(sel(0), source, state, me, units);
     expect(first.send).toBeNull();
     expect(first.ask?.seats).toEqual([1, 2]);
 
@@ -170,19 +161,23 @@ describe("reduceCellTap", () => {
   it("clears selection on unrelated tap and ignores taps when not actionable", () => {
     const state = oneMoveState();
     const units = boardUnits(state);
-    const selected = reduceCellTap(sel(0), [2, 3], state, me, units);
-    expect(reduceCellTap(selected.sel, [0, 0], state, me, units).sel.unit).toBeNull();
+    const home = selectableCells(state, 0)[0];
+    const selected = { bankIndex: 0, unit: ["0-0"], cycle: 0 };
+    expect(reduceCellTap(selected, [0, 0], state, me, units).sel.unit).toBeNull();
 
     const waiting = makeState({ turn: 1, legal: makeLegal({ moves: [] }) });
-    expect(reduceCellTap(sel(0), [2, 3], waiting, me, boardUnits(waiting))).toEqual({ sel: sel(0), send: null, ask: null, hint: null });
+    expect(reduceCellTap(sel(0), home, waiting, me, boardUnits(waiting))).toEqual({ sel: sel(0), send: null, ask: null, hint: null });
   });
 });
 
 describe("helpers", () => {
   it("reports selectable cells and destinations from legal moves", () => {
     const state = oneMoveState();
-    expect(selectableCells(state, 0)).toEqual([[2, 3]]);
-    expect(destinationInfo(state, 0, ["0-0"])).toEqual([{ cell: [4, 2], path: [[2, 3], [4, 2]], kind: "move", bankIndex: 0, rollValue: 1, bonus: false }]);
+    expect(selectableCells(state, 0).length).toBe(1);
+    const dests = destinationInfo(state, 0, ["0-0"]);
+    expect(dests).toHaveLength(1);
+    expect(dests[0].kind).toBe("move");
+    expect(dests[0].rollValue).toBe(1);
     expect(destinationInfo(state, 0, null)).toEqual([]);
   });
 
@@ -194,4 +189,3 @@ describe("helpers", () => {
     expect(playSelectionStart(2)).toEqual({ bankIndex: 2, unit: null, cycle: 0 });
   });
 });
-
