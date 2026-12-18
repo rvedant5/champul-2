@@ -141,67 +141,73 @@ export function useBoardMotion(args: {
         const prev = prevRef.current;
         const behind = Math.max(0, seq - (seenSeqRef.current || 0) - 1);
         const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
-        const debugMotion = motionDebugEnabled();
         const reduced = prefersReducedMotion(typeof window !== "undefined" ? window : undefined);
         const jobs = prev && events ? planMotion(prev, state, events) : [];
-        motionDebug("batch", { seq, behind, planned: jobs.length, hasPrev: prev !== null, debugMotion });
-        const noMotion = snap || prev === null || events === null || stablePx <= 0 || shouldSnap(queueRef.current, behind, hidden, reduced) || jobs.length === 0;
-        if (noMotion) {
-          queueRef.current = clear();
-          activeRef.current = new Map();
-          endRef.current = {};
-          seenSeqRef.current = seq;
-          batchPrevRef.current = prev;
-          prevRef.current = state;
-          motionDebug("snap/no-motion", { seq, snap, behind, hidden, reduced, jobs: jobs.length, stablePx, hasPrev: prev !== null, hasEvents: events !== null });
+        motionDebug("batch", { seq, behind, planned: jobs.length, hasPrev: prev !== null, stablePx });
+
+        if (stablePx <= 0) {
+          // Defer planning until board has a measured size; consuming seq now would snap forever.
+          motionDebug("defer:no-cellpx", { seq });
+          // keep prevRef as-is so we can plan when layout settles
         } else {
-          const prevToken = (id: string) => {
-            const t = prev?.tokens.find((tok) => tok.id === id);
-            return t ? { zone: t.zone, pos: t.pos, unitId: t.unitId } : null;
-          };
-          let q = queueRef.current;
-          const beforeRunning = new Set(Object.keys(q.running).filter((k) => q.running[k]));
-          const plannedRuns: Array<RunningJob & { runId: string }> = [];
-          jobs.forEach((job, i) => {
-            if (job.kind !== "walk") {
-              q = enqueue(q, job, prevToken);
-              return;
-            }
-            const runJob: RunningJob & { runId: string } = { ...job, runId: `${seq}:${i}` };
-            q = enqueue(q, runJob, prevToken);
-            plannedRuns.push(runJob);
-          });
-          // attach runIds to running jobs if missing
-          for (const [k, r] of Object.entries(q.running)) {
-            if (r && !(r as RunningJob & { runId?: string }).runId) {
-              const match = plannedRuns.find((j) => keyOf(j.unitTokenIds) === k);
-              q = { ...q, running: { ...q.running, [k]: match ? { ...r, runId: match.runId } as RunningJob : r } };
-            }
-          }
-          if (q.dropped) {
-            q = clear();
+          const noMotion = snap || prev === null || events === null || shouldSnap(queueRef.current, behind, hidden, reduced) || jobs.length === 0;
+          if (noMotion) {
+            queueRef.current = clear();
             activeRef.current = new Map();
             endRef.current = {};
-            motionDebug("dropped queue", { seq });
-          } else {
-            const running = Object.values(q.running).filter((j): j is RunningJob => j !== null).map((j) => {
-              const jr = j as RunningJob & { runId?: string };
-              return { ...j, runId: jr.runId ?? `${seq}:running:${keyOf(j.unitTokenIds)}` };
-            });
-            const newRunning = running.filter((j) => !beforeRunning.has(keyOf(j.unitTokenIds)));
-            const newSpecs = specsForRunning(newRunning, prev, state);
-            const merged = new Map<string, ActiveWalk>(activeRef.current);
-            for (const [k, v] of merged.entries()) {
-              if (!q.running[v.specBase.jobKey]) merged.delete(k);
-            }
-            for (const [k, v] of newSpecs.entries()) merged.set(k, v);
-            activeRef.current = merged;
+            seenSeqRef.current = seq;
             batchPrevRef.current = prev;
-            motionDebug("specs created", { seq, newSpecs: newSpecs.size, active: merged.size, keys: [...newSpecs.keys()] });
+            prevRef.current = state;
+            motionDebug("snap/no-motion", { seq, snap, behind, hidden, reduced, jobs: jobs.length, stablePx, hasPrev: prev !== null, hasEvents: events !== null });
+          } else {
+            const prevToken = (id: string) => {
+              const t = prev?.tokens.find((tok) => tok.id === id);
+              return t ? { zone: t.zone, pos: t.pos, unitId: t.unitId } : null;
+            };
+            let q = queueRef.current;
+            const beforeRunning = new Set(Object.keys(q.running).filter((k) => q.running[k]));
+            const plannedRuns: Array<RunningJob & { runId: string }> = [];
+            jobs.forEach((job, i) => {
+              if (job.kind !== "walk") {
+                q = enqueue(q, job, prevToken);
+                return;
+              }
+              const runJob: RunningJob & { runId: string } = { ...job, runId: `${seq}:${i}` };
+              q = enqueue(q, runJob, prevToken);
+              plannedRuns.push(runJob);
+            });
+            // attach runIds to running jobs if missing
+            for (const [k, r] of Object.entries(q.running)) {
+              if (r && !(r as RunningJob & { runId?: string }).runId) {
+                const match = plannedRuns.find((j) => keyOf(j.unitTokenIds) === k);
+                q = { ...q, running: { ...q.running, [k]: match ? { ...r, runId: match.runId } as RunningJob : r } };
+              }
+            }
+            if (q.dropped) {
+              q = clear();
+              activeRef.current = new Map();
+              endRef.current = {};
+              motionDebug("dropped queue", { seq });
+            } else {
+              const running = Object.values(q.running).filter((j): j is RunningJob => j !== null).map((j) => {
+                const jr = j as RunningJob & { runId?: string };
+                return { ...j, runId: jr.runId ?? `${seq}:running:${keyOf(j.unitTokenIds)}` };
+              });
+              const newRunning = running.filter((j) => !beforeRunning.has(keyOf(j.unitTokenIds)));
+              const newSpecs = specsForRunning(newRunning, prev, state);
+              const merged = new Map<string, ActiveWalk>(activeRef.current);
+              for (const [k, v] of merged.entries()) {
+                if (!q.running[v.specBase.jobKey]) merged.delete(k);
+              }
+              for (const [k, v] of newSpecs.entries()) merged.set(k, v);
+              activeRef.current = merged;
+              batchPrevRef.current = prev;
+              motionDebug("specs created", { seq, newSpecs: newSpecs.size, active: merged.size, keys: [...newSpecs.keys()] });
+            }
+            queueRef.current = q;
+            seenSeqRef.current = seq;
+            prevRef.current = state;
           }
-          queueRef.current = q;
-          seenSeqRef.current = seq;
-          prevRef.current = state;
         }
       } else if (isStateOnlyRefresh) {
         // Keep active walks/specs; only advance final state reference.
