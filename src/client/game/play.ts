@@ -1,6 +1,7 @@
 ﻿import type { LegalMove } from "../../shared/engine/moves";
-import type { LegalView, PublicState, Viewer } from "../../shared/room/protocol";
+import type { ClientMessage, LegalView, PublicState, Viewer } from "../../shared/room/protocol";
 import type { Coord, Seat } from "../../shared/types";
+import { HOME_OUTER_INDEX, innerCoord, outerCoord } from "../../shared/board";
 import { boardUnits, type BoardUnit } from "../board/units";
 import { autoBankIndex, captureAsk, moveMessage } from "./choose";
 import { bankIsSelectable, selectedMoves } from "./select";

@@ -1,6 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
 import type { EventBatch, PublicState, Viewer } from "../../shared/room/protocol";
-import type { Seat } from "../../shared/types";
 import { boardUnits } from "../board/units";
 import { makeLegal, makeMove, makePublicPlayer, makeState, makeToken } from "./testKit";
 import {
@@ -25,7 +24,7 @@ const oneMoveState = (): PublicState =>
   makeState({
     players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
     legal: makeLegal({
-      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [[2, 3], [4, 2]] })],
+      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 }, path: [[2, 3], [4, 2]] })],
     }),
   });
 
@@ -36,7 +35,7 @@ describe("bankChips", () => {
         makePublicPlayer(0, { rollBank: [{ value: 2, bonus: false }, { value: 8, bonus: true }] }),
         makePublicPlayer(1),
       ],
-      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 } })] }),
+      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 } })] }),
     });
 
     expect(bankChips(state, me, 0).map((chip) => ({ value: chip.value, selectable: chip.selectable, selected: chip.selected }))).toEqual([
@@ -50,7 +49,10 @@ describe("bankChips", () => {
 
 describe("autoSelectBankIndex", () => {
   it("picks the lowest usable index and keeps a valid selection", () => {
-    const legal = makeLegal({ moves: [makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 } }), makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 } })] });
+    const legal = makeLegal({ moves: [
+      makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 } }),
+      makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: 0 } }),
+    ] });
     expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(1);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 2)).toBe(2);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 0)).toBe(1);
@@ -97,8 +99,8 @@ describe("reduceCellTap", () => {
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }, { value: 2, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [[2, 3], [4, 2]] }),
-          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [[2, 3], [4, 2], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0, loop: 0 }, path: [[2, 3], [4, 2]] }),
+          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: 0 }, path: [[2, 3], [4, 2], [4, 1]] }),
         ],
       }),
     });
@@ -126,8 +128,8 @@ describe("reduceCellTap", () => {
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3 }, path: [[4, 0], [4, 1]] }),
-          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3 }, path: [[4, 0], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3, loop: 0 }, path: [[4, 0], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3, loop: 0 }, path: [[4, 0], [4, 1]] }),
         ],
       }),
     });
@@ -147,9 +149,9 @@ describe("reduceCellTap", () => {
     const move = makeMove({
       bankIndex: 0,
       tokenIds: ["0-0"],
-      to: { zone: "outer", pos: 5 },
+      to: { zone: "outer", pos: 5, loop: 0 },
       path: [[4, 2], [3, 1]],
-      capture: { kind: "needs_choice", options: [1, 2] },
+      capture: { kind: "needs_choice", seats: [1, 2] },
     });
     const state = makeState({
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1), makePublicPlayer(2)],
@@ -185,7 +187,9 @@ describe("helpers", () => {
   });
 
   it("finds the latest roller and resets selection", () => {
-    expect(rollerFromBatch(batch([{ type: "turn_start", seat: 0 }, { type: "roll", seat: 1, die: [1, 1, 0, 0], value: 2, granted: 0 }]))).toBe(1);
+    expect(rollerFromBatch(batch([
+      { type: "roll", seat: 1, roll: { up: 2, value: 2, bonus: false, seq: 1, shells: [true, true, false, false] }, wiped: false },
+    ]))).toBe(1);
     expect(rollerFromBatch(null)).toBeNull();
     expect(playSelectionStart(2)).toEqual({ bankIndex: 2, unit: null, cycle: 0 });
   });
