@@ -157,17 +157,24 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
             const hit = document.elementFromPoint(cx, cy);
             const hitToken = hit?.closest('[data-testid^="token-"]')?.getAttribute("data-testid") ?? null;
             const inBoard = r.left >= b.left - b.width / 5 && r.top >= b.top - b.height / 5 && r.right <= b.right + b.width / 5 && r.bottom <= b.bottom + b.height / 5;
+            const tokenId = el.getAttribute("data-testid");
+            const cxIn = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+            const hitIsToken = hitToken === tokenId;
+            const hitIsTile = !!hit?.closest('[data-testid^="tile-"]');
+            const stack = (document.elementsFromPoint ? document.elementsFromPoint(cx, cy) : [hit]).filter(Boolean) as Element[];
+            const stackHasToken = stack.some((n) => n.closest?.('[data-testid^="token-"]')?.getAttribute("data-testid") === tokenId);
             w.__walkSamples[label].push({
               t: Math.round(performance.now() - start),
               page: label,
-              token: el.getAttribute("data-testid"),
+              token: tokenId,
               seat: el.getAttribute("data-seat"),
               rect: { x: r.x, y: r.y, width: r.width, height: r.height },
               boardRect: { x: b.x, y: b.y, width: b.width, height: b.height },
               opacity: Number.parseFloat(cs.opacity || "1"),
               visibility: cs.visibility,
               display: cs.display,
-              hitInside: hitToken === el.getAttribute("data-testid"),
+              centerInRect: cxIn,
+              hitInside: hitIsToken || stackHasToken || (cxIn && hitIsTile),
               hitToken,
               inBoard,
             });

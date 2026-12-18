@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { attachConsoleErrors, assertWalkSamples, sampleWalking } from "./helpers";
+import { attachConsoleErrors, assertWalkSamples, startWalkSampling, readWalkSamples } from "./helpers";
 
 test("dev board walk demos keep tokens visible", async ({ page }, testInfo) => {
   test.slow();
@@ -10,10 +10,10 @@ test("dev board walk demos keep tokens visible", async ({ page }, testInfo) => {
   const runAndSample = async (label: string, button: string) => {
     await page.getByRole("button", { name: "Reset demo" }).click();
     await page.waitForTimeout(200);
-    const sampling = sampleWalking(page, label, 4000);
+    await startWalkSampling(page, label, 4000);
     await page.waitForTimeout(100);
     await page.getByRole("button", { name: button }).click();
-    const samples = await sampling;
+    const samples = await readWalkSamples(page, label, 4000);
     const walking = samples.filter((s) => s.token);
     assertWalkSamples(walking, label);
     return samples;
