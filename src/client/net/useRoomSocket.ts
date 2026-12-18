@@ -13,6 +13,7 @@ export interface JoinOptions {
   seat?: Seat;
   role?: "spectator";
   create?: boolean;
+  force?: boolean;
 }
 
 interface ActiveJoin extends JoinOptions {
@@ -123,6 +124,12 @@ export function useRoomSocket(storage: StorageLike) {
   }, [clearTimers, detach, storage]);
 
   const join = useCallback((opts: JoinOptions) => {
+    const current = joinRef.current;
+    const ws = wsRef.current;
+    const sameRoom = current?.code === opts.code;
+    const socketBusy = ws !== null && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN);
+    if (!opts.force && sameRoom && socketBusy) return;
+
     manualCloseRef.current = false;
     attemptsRef.current = 0;
     const session = loadSession(storage, opts.code) ?? undefined;

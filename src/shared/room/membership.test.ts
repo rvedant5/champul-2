@@ -230,10 +230,36 @@ describe("presence", () => {
 });
 
 describe("shouldEndRoom", () => {
-  it("ends when nobody is connected or only spectators stay after the remove delay", () => {
+  it("keeps a disconnected room for the grace period, then ends it", () => {
     const room = started();
-    expect(shouldEndRoom(room, NOW)).toBe(false);
+    const red = room.members.find((member) => member.seat === 0);
+    const green = room.members.find((member) => member.seat === 3);
+    if (red === undefined || green === undefined) throw new Error("Players are missing.");
 
+    let next = leaveRoom(room, red.session, NOW);
+    next = leaveRoom(next, green.session, NOW);
+
+    expect(shouldEndRoom(next, NOW + CONFIG.ROOM_GRACE_MS - 1)).toBe(false);
+    expect(shouldEndRoom(next, NOW + CONFIG.ROOM_GRACE_MS)).toBe(true);
+  });
+
+  it("keeps the room when a lone player reconnects inside the grace period", () => {
+    const room = started();
+    const red = room.members.find((member) => member.seat === 0);
+    const green = room.members.find((member) => member.seat === 3);
+    if (red === undefined || green === undefined) throw new Error("Players are missing.");
+
+    let next = leaveRoom(room, red.session, NOW);
+    next = leaveRoom(next, green.session, NOW);
+    expect(shouldEndRoom(next, NOW + 20000)).toBe(false);
+
+    const rejoined = joined(next, { session: red.session, name: "Red" }, NOW + 20000);
+    expect(shouldEndRoom(rejoined.room, NOW + 20000)).toBe(false);
+    expect(rejoined.room.game.players.find((player) => player.seat === 0)?.connected).toBe(true);
+  });
+
+  it("ends when only spectators stay after the remove delay", () => {
+    const room = started();
     const red = room.members.find((member) => member.seat === 0);
     const green = room.members.find((member) => member.seat === 3);
     if (red === undefined || green === undefined) throw new Error("Players are missing.");

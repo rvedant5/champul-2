@@ -252,14 +252,21 @@ export function sweep(room: RoomState, now: number): SweepResult {
 }
 
 /**
- * The room is dead when every socket is closed, or when only spectators are
- * connected and no player has been present for the remove-prompt delay.
+ * The room is dead when every socket has been closed long enough (grace for
+ * refresh / phone lock / app switch), or when only spectators are connected and
+ * no player has been present for the remove-prompt delay.
  */
 export function shouldEndRoom(room: RoomState, now: number): boolean {
-  if (room.members.every((member) => !member.connected)) return true;
+  if (room.members.length === 0) return true;
 
   const players = room.members.filter((member) => member.role === "player");
   if (players.length === 0) return false;
+
+  if (room.members.every((member) => !member.connected)) {
+    const goneSince = Math.max(...room.members.map((member) => Math.max(member.lastSeenAt, member.awayAt ?? 0)));
+    return now - goneSince >= CONFIG.ROOM_GRACE_MS;
+  }
+
   if (players.some((member) => isPresent(member, now))) return false;
 
   const watching = room.members.some((member) => member.role === "spectator" && member.connected);

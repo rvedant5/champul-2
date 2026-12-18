@@ -8,7 +8,7 @@ import { generateRoomCode, isValidRoomCode, sanitizeName } from "../shared/room/
 import { clearSession, loadName, loadSession, saveName } from "./net/session";
 import { useRoomSocket } from "./net/useRoomSocket";
 import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers";
-import { screenFor } from "./screens/flow";
+import { screenFor, shouldAutoJoin } from "./screens/flow";
 import { defaultSkin } from "./skin/skin";
 import { Lobby, RoomDock } from "./screens/Lobby";
 import { PlayPanel } from "./screens/PlayPanel";
@@ -66,11 +66,11 @@ export function App() {
       return;
     }
     // Auto-join only when a session exists (refresh/reconnect). New joins are explicit via confirm.
-    if (hasSession && autoJoinRef.current !== roomCode) {
+    if (shouldAutoJoin({ roomCode, hasSession, confirmed, conn: net.conn, autoJoinedFor: autoJoinRef.current })) {
       autoJoinRef.current = roomCode;
       join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
     }
-  }, [roomCode, hasSession, join, leave]); // name intentionally stable for auto-rejoin
+  }, [roomCode, hasSession, confirmed, net.conn, join, leave]); // name intentionally stable for auto-rejoin
 
   useEffect(() => {
     if (route.name === "room" && net.server && new URLSearchParams(window.location.search).get("create") === "1") {
@@ -93,6 +93,7 @@ export function App() {
 
   const confirmSeat = (pick: Seat | "auto" | "spectator") => {
     if (!roomCode) return;
+    autoJoinRef.current = roomCode;
     setConfirmed(true);
     join({
       origin: window.location.origin,
@@ -125,8 +126,9 @@ export function App() {
 
   const reconnectHere = () => {
     if (!roomCode) return;
+    autoJoinRef.current = roomCode;
     setConfirmed(true);
-    join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
+    join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false, force: true });
   };
 
   const sendEmoji = (id: number) => {
@@ -186,8 +188,11 @@ export function App() {
     return (
       <div className="board-placeholder">
         <div>
-          <div style={{ fontSize: "1.1rem", marginBottom: 8 }}>Board coming in M7</div>
-          <div className="muted">Responsive square board area ({roomCode ?? "home"})</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
+          <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
+          <div className="slime-row" aria-label="Slimes">
+            {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
+          </div>
         </div>
       </div>
     );

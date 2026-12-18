@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it } from "vitest";
 import { initialNet } from "../net/reducer";
-import { screenFor } from "./flow";
+import { screenFor, shouldAutoJoin } from "./flow";
 
 const base = {
   route: { name: "room" as const, code: "ABCD" },
@@ -37,3 +37,25 @@ describe("screenFor", () => {
   });
 });
 
+describe("shouldAutoJoin", () => {
+  const ok = { roomCode: "ABCD", hasSession: true, confirmed: false, conn: "idle" as const, autoJoinedFor: null };
+
+  it("allows refresh/reconnect with session when idle", () => {
+    expect(shouldAutoJoin(ok)).toBe(true);
+  });
+
+  it("blocks manual confirm, missing session, missing room, and already-joined room", () => {
+    expect(shouldAutoJoin({ ...ok, confirmed: true })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, hasSession: false })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, roomCode: null })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, autoJoinedFor: "ABCD" })).toBe(false);
+  });
+
+  it("blocks while connecting/open/reconnecting/closed and allows a different room once", () => {
+    expect(shouldAutoJoin({ ...ok, conn: "connecting" })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, conn: "open" })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, conn: "reconnecting" })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, conn: "closed" })).toBe(false);
+    expect(shouldAutoJoin({ ...ok, autoJoinedFor: "WXYZ" })).toBe(true);
+  });
+});

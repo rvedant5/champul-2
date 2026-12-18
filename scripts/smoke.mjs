@@ -176,14 +176,21 @@ async function run() {
   assert(bBack && bBack.away === false, "B back");
   console.log("j ok");
 
-  // k) close all, room gone
+  // k) lone creator: close socket, reconnect within grace with saved session.
   a.close(); b2.close();
-  await sleep(1000);
-  const gone = await open(`${WS_BASE}/ws/${code}?name=C`);
-  const ended = await gone.expectType("ended");
-  assert(ended.type === "ended", "room ended");
-  const closed = await gone.closed();
-  assert(closed.code === 4001, `ended close ${closed.code}`);
+  await sleep(500);
+  const soloCode = randCode();
+  const solo = await openWithRetry(`${WS_BASE}/ws/${soloCode}?create=1&name=Solo&seat=0`);
+  const soloState = await solo.expectType("state");
+  assert(soloState.you.seat === 0, "solo seat");
+  const soloSession = soloState.you.session;
+  solo.close();
+  await sleep(2000);
+  const soloBack = await openWithRetry(`${WS_BASE}/ws/${soloCode}?name=Solo&session=${encodeURIComponent(soloSession)}`);
+  const soloBackState = await soloBack.expectType("state");
+  assert(soloBackState.you.seat === 0, "solo kept seat");
+  assert(soloBackState.state.phase === "lobby", "solo still lobby");
+  soloBack.close();
   console.log("k ok");
 
   console.log("SMOKE OK");

@@ -143,8 +143,8 @@ export class RoomDO {
     const now = Date.now();
     this.room = leaveRoom(this.room, session, now);
     if (this.sockets.size === 0) {
-      this.room = null;
-      this.stopSweeper();
+      // Grace period: keep room so a lone player can refresh/reconnect.
+      this.ensureSweeper();
       return;
     }
 

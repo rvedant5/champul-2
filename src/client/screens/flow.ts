@@ -43,3 +43,22 @@ export function screenFor(input: ScreenInput): ScreenName {
 
   return "room";
 }
+
+export interface AutoJoinInput {
+  roomCode: string | null;
+  hasSession: boolean;
+  confirmed: boolean;
+  conn: ClientNet["conn"];
+  autoJoinedFor: string | null;
+}
+
+/** True only for a session-backed auto-rejoin (refresh/reconnect), never after manual confirm. */
+export function shouldAutoJoin(input: AutoJoinInput): boolean {
+  return (
+    input.roomCode !== null &&
+    input.hasSession &&
+    !input.confirmed &&
+    input.conn === "idle" &&
+    input.autoJoinedFor !== input.roomCode
+  );
+}
