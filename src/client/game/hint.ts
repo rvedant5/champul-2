@@ -1,7 +1,6 @@
 ﻿import type { LegalView, PublicState, Viewer } from "../../shared/room/protocol";
 import { SEAT_NAMES } from "../../shared/board";
 import type { Seat } from "../../shared/types";
-import { autoBankIndex } from "./choose";
 
 const nameOf = (state: PublicState, seat: Seat): string => {
   const name = state.players[seat]?.name?.trim();
@@ -26,8 +25,6 @@ export function turnHint(state: PublicState, you: Viewer): string {
 
   const bankValues = state.players[you.seat]?.rollBank.map((entry) => entry.value) ?? [];
   if (bankValues.length === 0) return "Roll the shells.";
-  const usable = autoBankIndex(legal, bankValues);
-  if (usable === null) return "No moves for these rolls.";
-  if ((legal?.mergePairs?.length ?? 0) > 0) return "Land on your slime to merge, or tap a slime to move.";
-  return "Tap a slime to move it.";
+  if ((legal?.moves?.length ?? 0) > 0) return "Tap a slime to move it.";
+  return "No moves for these rolls.";
 }

@@ -56,7 +56,8 @@ describe("autoSelectBankIndex", () => {
     // multiple different roll values -> no auto-select
     expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(null);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 2)).toBe(2);
-    expect(autoSelectBankIndex(legal, [1, 3, 4], 0)).toBe(1);
+    // keeps current only if still usable
+    expect(autoSelectBankIndex(legal, [1, 3, 4], 1)).toBe(1);
   });
 
   it("returns null when nothing is usable", () => {

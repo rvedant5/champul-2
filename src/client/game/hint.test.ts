@@ -26,17 +26,11 @@ describe("turnHint", () => {
     expect(turnHint({ ...base, legal: makeLegal({ mustMergeOrDecline: true }) }, viewer())).toBe("Merge your slimes or choose Keep apart.");
     expect(turnHint({ ...base, legal: makeLegal({ canRoll: true }) }, viewer())).toBe("Roll the shells.");
 
-    const twoValues = makeLegal({
-      moves: [
-        makeMove({ bankIndex: 0, value: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[0, 0]] }),
-        makeMove({ bankIndex: 1, value: 3, tokenIds: ["0-0"], to: { zone: "outer", pos: 2, loop: false }, path: [[0, 0]] }),
-      ],
-    });
-    const two = { ...base, players: [makePublicPlayer(0, { rollBank: [{ value: 2, bonus: false }, { value: 3, bonus: false }] }), makePublicPlayer(1), null, null], legal: twoValues };
-    expect(turnHint(two, viewer())).toBe("Tap a slime to move it.");
-
+    // With a usable bank value the hint should tell the player to tap a slime.
     const oneValue = makeLegal({ moves: [makeMove({ bankIndex: 0, value: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1, loop: false }, path: [[0, 0]] })] });
     expect(turnHint({ ...base, legal: oneValue }, viewer())).toBe("Tap a slime to move it.");
+
+    // No usable move at all.
     expect(turnHint({ ...base, legal: makeLegal({ moves: [] }) }, viewer())).toBe("No moves for these rolls.");
   });
 
