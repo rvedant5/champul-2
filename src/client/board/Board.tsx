@@ -15,6 +15,9 @@ interface Destination {
   cell: Coord;
   path: Coord[];
   kind: string;
+  bankIndex?: number;
+  rollValue?: number;
+  bonus?: boolean;
 }
 
 interface Props {
@@ -83,7 +86,9 @@ export function Board({
           style={style}
           aria-label={label}
           onClick={() => onCellTap?.(source)}
-        />
+        >
+          {dest?.rollValue ? <span className={["dest-badge", dest.bonus ? "bonus" : ""].filter(Boolean).join(" ")}>{dest.rollValue}</span> : null}
+        </button>
       ) : (
         <div key={`${row}-${col}`} className={classes} style={style} aria-hidden="true" />
       ));

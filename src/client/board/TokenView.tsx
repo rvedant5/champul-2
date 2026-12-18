@@ -4,6 +4,7 @@ import { defaultSkin } from "../skin/skin";
 import { Slime } from "../ui/Slime";
 import type { ClusterPoint } from "./cluster";
 import type { WalkSpec } from "./motion/useBoardMotion";
+import { motionDebug } from "./motion/debug";
 import type { PlacedUnit } from "./units";
 
 interface Props {
@@ -35,44 +36,50 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
     if (!w || !el) return;
     if (typeof el.animate !== "function") {
       console.error("walk animate unavailable");
-      w.onDone(w.jobKey);
+      w.onDone(w.runId);
       return;
     }
+    let cancelled = false;
+    let anim: Animation | null = null;
     try {
       const n = w.translate.length;
       if (n < 2) {
-        w.onDone(w.jobKey);
+        w.onDone(w.runId);
         return;
       }
       const frames = w.translate.map((t, i) => ({
         transform: `translate(${t.dx}px, ${t.dy}px)`,
         offset: n === 1 ? 1 : i / (n - 1),
       }));
-      const anim = el.animate(frames, { duration: w.totalMs, delay: w.delayMs, easing: "linear", fill: "both" });
+      anim = el.animate(frames, { duration: w.totalMs, delay: w.delayMs, easing: "linear", fill: "both" });
       el.style.willChange = "transform";
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
+      motionDebug("animation started", { runId: w.runId, jobKey: w.jobKey, totalMs: w.totalMs });
+      anim.finished.then(() => {
+        if (cancelled) return;
         el.style.willChange = "";
-        walkRef.current?.onDone(w.jobKey);
-      };
-      anim.finished.then(finish).catch((err) => {
+        motionDebug("animation finished", { runId: w.runId, jobKey: w.jobKey });
+        walkRef.current?.onDone(w.runId);
+      }).catch((err) => {
+        if (cancelled) {
+          motionDebug("animation cancelled", { runId: w.runId, reason: "cleanup" });
+          return;
+        }
         console.error("walk animation failed", err);
-        finish();
+        el.style.willChange = "";
+        walkRef.current?.onDone(w.runId);
       });
       return () => {
-        // cleanup only; don't cancel active animation on unrelated rerenders
-        if (!done) {
-          el.style.willChange = "";
+        cancelled = true;
+        el.style.willChange = "";
+        if (anim) {
           try { anim.cancel(); } catch { /* ignore */ }
         }
       };
     } catch (err) {
       console.error("walk setup failed", err);
-      walkRef.current?.onDone(w.jobKey);
+      if (!cancelled) walkRef.current?.onDone(w.runId);
     }
-  }, [walk?.jobKey]);
+  }, [walk?.runId]);
 
   const style: CSSProperties = {
     left: `${(unit.cell[1] + point.x / 100) * 20}%`,
@@ -100,6 +107,8 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
   const moveAnim = walk ? "move" : "idle";
   const moveIterations = walk ? Math.max(1, walk.translate.length - 1) : undefined;
   const moveCycleMs = walk?.stepMs;
+  const innerStyle: CSSProperties | undefined = selected ? { transform: "scale(1.08)", transformOrigin: "50% 85%" }
+    : pulsing ? { transform: "scale(1.04)", transformOrigin: "50% 85%" } : undefined;
 
   return (
     <div
@@ -116,29 +125,30 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
       style={style}
       aria-label={label}
     >
-      <img
-        src={skin.board.tokenShadow}
-        alt=""
-        className="token-shadow pixel"
-        style={{ width: `${24 * native}px`, height: `${10 * native}px`, bottom: `${-1 * native}px` }}
-      />
-      {unit.isDouble ? (
-        <span className="token-stack" style={{ width: boxW, height: boxH }}>
+      <span className="token-sprite" style={innerStyle}>
+        <img
+          src={skin.board.tokenShadow}
+          alt=""
+          className="token-shadow pixel"
+          style={{ width: `${24 * native}px`, height: `${10 * native}px`, bottom: `${-1 * native}px` }}
+        />
+        {unit.isDouble ? (
+          <span className="token-stack" style={{ width: boxW, height: boxH }}>
+            <span className="token-piece" style={hopStyle(0)}>
+              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
+            </span>
+            <span className="token-piece" style={{ transform: `translate(${4 * native}px, ${-3 * native}px)`, ...hopStyle(90) }}>
+              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
+            </span>
+          </span>
+        ) : (
           <span className="token-piece" style={hopStyle(0)}>
             <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
           </span>
-          <span className="token-piece" style={{ transform: `translate(${4 * native}px, ${-3 * native}px)`, ...hopStyle(90) }}>
-            <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
-          </span>
-        </span>
-      ) : (
-        <span className="token-piece" style={hopStyle(0)}>
-          <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
-        </span>
-      )}
-      {isOwn ? <span className="own-ring" style={{ borderColor: seatColor }} /> : null}
-      {unit.isDouble ? <span className="token-badge" style={{ background: seatColor }}>x2</span> : null}
-      {unit.inGoal && unit.slotCount > 1 ? <span className="token-badge" style={{ background: seatColor }}>{unit.slotCount}</span> : null}
+        )}
+        {unit.isDouble ? <span className="token-badge" style={{ background: seatColor }}>x2</span> : null}
+        {unit.inGoal && unit.slotCount > 1 ? <span className="token-badge" style={{ background: seatColor }}>{unit.slotCount}</span> : null}
+      </span>
     </div>
   );
 }

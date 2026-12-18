@@ -25,10 +25,9 @@ export function turnHint(state: PublicState, you: Viewer): string {
   if (legal?.canRoll) return "Roll the shells.";
 
   const bankValues = state.players[you.seat]?.rollBank.map((entry) => entry.value) ?? [];
-  if (bankValues.length > 0 && (legal?.moves.length ?? 0) > 0) {
-    if (autoBankIndex(legal, bankValues) !== null) return "Tap a slime to move.";
-    return "Choose a roll, then tap a slime.";
-  }
-
-  return "Moving on...";
+  if (bankValues.length === 0) return "Roll the shells.";
+  const usable = autoBankIndex(legal, bankValues);
+  if (usable === null) return "No moves for these rolls.";
+  if (legal?.mergePair !== null && legal?.mergePair !== undefined) return "Land on your slime to merge, or tap a slime to move.";
+  return "Tap a slime to move it.";
 }

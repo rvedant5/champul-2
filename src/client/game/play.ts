@@ -1,6 +1,5 @@
-﻿import { HOME_OUTER_INDEX, innerCoord, outerCoord } from "../../shared/board";
-import type { LegalMove } from "../../shared/engine/moves";
-import type { ClientMessage, LegalView, PublicState, Viewer } from "../../shared/room/protocol";
+﻿import type { LegalMove } from "../../shared/engine/moves";
+import type { LegalView, PublicState, Viewer } from "../../shared/room/protocol";
 import type { Coord, Seat } from "../../shared/types";
 import { boardUnits, type BoardUnit } from "../board/units";
 import { autoBankIndex, captureAsk, moveMessage } from "./choose";
@@ -29,6 +28,9 @@ export interface DestinationInfo {
   cell: Coord;
   path: Coord[];
   kind: "move" | "capture" | "goal" | "choice";
+  bankIndex: number;
+  rollValue: number;
+  bonus: boolean;
 }
 
 export interface CellTapResult {
@@ -51,21 +53,67 @@ const sameIds = (a: readonly string[], b: readonly string[] | null): boolean =>
   b !== null && a.length === b.length && idKey(a) === idKey(b);
 const sortedIds = (ids: readonly string[]): string[] => [...ids].sort();
 
+const bankEntry = (state: PublicState, bankIndex: number): { value: number; bonus: boolean } | null => {
+  const turn = state.turn;
+  if (turn === null) return null;
+  return state.players[turn]?.rollBank[bankIndex] ?? null;
+};
+
+const movesForUnitAll = (state: PublicState, unit: readonly string[] | null): LegalMove[] =>
+  (state.legal?.moves ?? []).filter((move) => sameIds(move.tokenIds, unit));
+
 const movesForUnit = (state: PublicState, bankIndex: number | null, unit: readonly string[] | null): LegalMove[] =>
-  selectedMoves(state, bankIndex).filter((move) => sameIds(move.tokenIds, unit));
+  bankIndex === null ? movesForUnitAll(state, unit) : selectedMoves(state, bankIndex).filter((move) => sameIds(move.tokenIds, unit));
 
 const endOf = (move: LegalMove): Coord | null => move.path[move.path.length - 1] ?? null;
+
+const infoForMove = (state: PublicState, move: LegalMove): DestinationInfo | null => {
+  const cell = endOf(move);
+  if (cell === null) return null;
+  const bank = bankEntry(state, move.bankIndex);
+  const kind: DestinationInfo["kind"] = move.entersGoal
+    ? "goal"
+    : move.capture.kind === "needs_choice"
+      ? "choice"
+      : move.capture.kind === "captured"
+        ? "capture"
+        : "move";
+  return { cell, path: move.path, kind, bankIndex: move.bankIndex, rollValue: bank?.value ?? 0, bonus: bank?.bonus ?? false };
+};
+
+const distinctValues = (state: PublicState, moves: readonly LegalMove[]): number[] => {
+  const out: number[] = [];
+  for (const move of moves) {
+    const v = bankEntry(state, move.bankIndex)?.value;
+    if (v !== undefined && !out.includes(v)) out.push(v);
+  }
+  return out;
+};
+
+const lowestIndexForValue = (state: PublicState, moves: readonly LegalMove[], value: number): number | null => {
+  let best: number | null = null;
+  for (const move of moves) {
+    const b = bankEntry(state, move.bankIndex);
+    if (b?.value !== value) continue;
+    if (best === null || move.bankIndex < best) best = move.bankIndex;
+  }
+  return best;
+};
+
+const moveForBankIndex = (moves: readonly LegalMove[], bankIndex: number): LegalMove | null =>
+  moves.find((m) => m.bankIndex === bankIndex) ?? null;
 
 /** One square holds a single and/or a double; singles come first for cycling. */
 const candidatesByCell = (
   state: PublicState,
-  bankIndex: number,
+  bankIndex: number | null,
   units: readonly BoardUnit[],
 ): Map<string, CellCandidate[]> => {
   const byId = new Map(units.map((unit) => [idKey(unit.tokenIds), unit]));
   const groups = new Map<string, CellCandidate[]>();
+  const moves = bankIndex === null ? (state.legal?.moves ?? []) : selectedMoves(state, bankIndex);
 
-  for (const move of selectedMoves(state, bankIndex)) {
+  for (const move of moves) {
     const unit = byId.get(idKey(move.tokenIds));
     if (unit === undefined) continue;
     const key = coordKey(unit.coord);
@@ -118,25 +166,24 @@ export function rollerFromBatch(batch: { events: { type: string; seat?: Seat }[]
   return null;
 }
 
-/** Source-space cells holding at least one movable unit for the chosen roll. */
+/** Source-space cells holding at least one movable unit for the chosen roll (or any roll when null). */
 export function selectableCells(state: PublicState, bankIndex: number | null): Coord[] {
-  if (bankIndex === null) return [];
   return [...candidatesByCell(state, bankIndex, boardUnits(state)).values()].map((group) => group[0].coord);
 }
 
 /** Legal destinations of one selected unit, read straight from `state.legal`. */
 export function destinationInfo(state: PublicState, bankIndex: number | null, unit: string[] | null): DestinationInfo[] {
-  return movesForUnit(state, bankIndex, unit).flatMap((move) => {
-    const cell = endOf(move);
-    if (cell === null) return [];
-    const kind: DestinationInfo["kind"] = move.entersGoal
-      ? "goal"
-      : move.capture.kind === "needs_choice"
-        ? "choice"
-        : move.capture.kind === "captured"
-          ? "capture"
-          : "move";
-    return [{ cell, path: move.path, kind }];
+  const infos = movesForUnit(state, bankIndex, unit).flatMap((move) => {
+    const info = infoForMove(state, move);
+    return info ? [info] : [];
+  });
+  // dedupe by cell+bankIndex
+  const seen = new Set<string>();
+  return infos.filter((i) => {
+    const k = `${coordKey(i.cell)}|${i.bankIndex}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
   });
 }
 
@@ -146,6 +193,46 @@ const outcome = (sel: CellSelection, move: LegalMove): CellTapResult => {
     return { sel: emptySelection(sel.bankIndex), send: null, ask: { seats, move }, hint: null };
   }
   return { sel: emptySelection(sel.bankIndex), send: moveMessage(move), ask: null, hint: null };
+};
+
+const pickMoveToCell = (moves: readonly LegalMove[], cell: Coord): LegalMove | null => {
+  const matches = moves.filter((candidate) => {
+    const end = endOf(candidate);
+    return end !== null && sameCoord(end, cell);
+  });
+  if (matches.length === 0) return null;
+  // prefer lowest bankIndex (stable, deterministic)
+  return matches.slice().sort((a, b) => a.bankIndex - b.bankIndex)[0] ?? null;
+};
+
+const resolveMoveForUnit = (
+  state: PublicState,
+  sel: CellSelection,
+  unitIds: readonly string[],
+): CellTapResult => {
+  const unitMoves = (state.legal?.moves ?? []).filter((m) => sameIds(m.tokenIds, unitIds));
+  if (unitMoves.length === 0) return { sel: emptySelection(sel.bankIndex), send: null, ask: null, hint: null };
+
+  // If a roll is chosen, only that roll applies.
+  if (sel.bankIndex !== null) {
+    const move = moveForBankIndex(unitMoves, sel.bankIndex);
+    if (move === null) return { sel: emptySelection(sel.bankIndex), send: null, ask: null, hint: null };
+    // Single explicit roll: move immediately (roll+slime is enough).
+    return outcome(sel, move);
+  }
+
+  // No roll chosen.
+  const values = distinctValues(state, unitMoves);
+  if (values.length <= 1) {
+    const value = values[0];
+    const bankIndex = value === undefined ? null : lowestIndexForValue(state, unitMoves, value);
+    const move = bankIndex === null ? null : moveForBankIndex(unitMoves, bankIndex);
+    if (move === null) return { sel, send: null, ask: null, hint: null };
+    return outcome({ ...sel, bankIndex }, move);
+  }
+
+  // Several different roll values: select and show badge destinations.
+  return { sel: { bankIndex: null, unit: sortedIds(unitIds), cycle: sel.cycle }, send: null, ask: null, hint: null };
 };
 
 /** One board cell tap. Everything legal comes from `state.legal`; cell is in SOURCE space. */
@@ -164,46 +251,35 @@ export function reduceCellTap(
     state.legal !== null &&
     !state.legal.mustMergeOrDecline;
   if (!canAct) return { sel, send: null, ask: null, hint: null };
-  if (sel.bankIndex === null) {
-    return { sel, send: null, ask: null, hint: "Choose a roll first." };
-  }
 
   const group = candidatesByCell(state, sel.bankIndex, units).get(coordKey(cell)) ?? [];
   const current = group.findIndex((candidate) => sameIds(candidate.unit.tokenIds, sel.unit));
 
-  // Tap the selected cell again: cycle single/double, or confirm a single destination.
+  // Tap the selected cell again: cycle single/double when stacked.
   if (current >= 0) {
     if (group.length > 1) {
-      const cycle = (sel.cycle + 1) % group.length;
-      return {
-        sel: { bankIndex: sel.bankIndex, unit: sortedIds(group[cycle].unit.tokenIds), cycle },
-        send: null,
-        ask: null,
-        hint: null,
-      };
+      const nextCycle = (sel.cycle + 1) % group.length;
+      const nextUnit = group[nextCycle].unit;
+      // cycle selects the next unit; do not auto-move while cycling.
+      return { sel: { bankIndex: sel.bankIndex, unit: sortedIds(nextUnit.tokenIds), cycle: nextCycle }, send: null, ask: null, hint: null };
     }
     const moves = movesForUnit(state, sel.bankIndex, sel.unit);
-    if (moves.length === 1) return outcome(sel, moves[0]);
+    if (moves.length === 1) {
+      return outcome(sel, moves[0]);
+    }
+    // Multiple destinations (multi-value no-bank case): tapping slime again does nothing harmful.
     return { sel, send: null, ask: null, hint: null };
   }
 
   // Tap a highlighted destination: send that move.
   const moves = movesForUnit(state, sel.bankIndex, sel.unit);
-  const move = moves.find((candidate) => {
-    const end = endOf(candidate);
-    return end !== null && sameCoord(end, cell);
-  });
-  if (move !== undefined) return outcome(sel, move);
+  const move = pickMoveToCell(moves, cell);
+  if (move !== null) return outcome(sel, move);
 
-  // Tap another movable square: select its first (single) unit.
+  // Tap another movable square.
   const first = group[0];
   if (first !== undefined) {
-    return {
-      sel: { bankIndex: sel.bankIndex, unit: sortedIds(first.unit.tokenIds), cycle: 0 },
-      send: null,
-      ask: null,
-      hint: null,
-    };
+    return resolveMoveForUnit(state, { ...sel, unit: sortedIds(first.unit.tokenIds), cycle: 0 }, first.unit.tokenIds);
   }
 
   // Anything else clears the selection.
