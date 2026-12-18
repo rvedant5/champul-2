@@ -271,8 +271,9 @@ describe("shouldEndRoom", () => {
     expect(shouldEndRoom(next, NOW + CONFIG.REMOVE_PROMPT_AFTER_MS - 1)).toBe(false);
     expect(shouldEndRoom(next, NOW + CONFIG.REMOVE_PROMPT_AFTER_MS)).toBe(true);
 
-    const empty = leaveRoom(next, spectator.session, NOW);
-    expect(shouldEndRoom(empty, NOW)).toBe(true);
+    const noSpectator = leaveRoom(next, spectator.session, NOW);
+    expect(shouldEndRoom(noSpectator, NOW + CONFIG.ROOM_GRACE_MS - 1)).toBe(false);
+    expect(shouldEndRoom(noSpectator, NOW + CONFIG.ROOM_GRACE_MS)).toBe(true);
   });
 });
 

@@ -66,11 +66,12 @@ export function App() {
       return;
     }
     // Auto-join only when a session exists (refresh/reconnect). New joins are explicit via confirm.
-    if (shouldAutoJoin({ roomCode, hasSession, confirmed, conn: net.conn, autoJoinedFor: autoJoinRef.current })) {
+    const hasSessionNow = loadSession(window.localStorage, roomCode) !== null;
+    if (shouldAutoJoin({ roomCode, hasSession: hasSessionNow, confirmed, conn: net.conn, autoJoinedFor: autoJoinRef.current })) {
       autoJoinRef.current = roomCode;
       join({ origin: window.location.origin, code: roomCode, name: sanitizeName(name), create: false });
     }
-  }, [roomCode, hasSession, confirmed, net.conn, join, leave]); // name intentionally stable for auto-rejoin
+  }, [roomCode, confirmed, net.conn, join, leave]); // name intentionally stable for auto-rejoin
 
   useEffect(() => {
     if (route.name === "room" && net.server && new URLSearchParams(window.location.search).get("create") === "1") {
