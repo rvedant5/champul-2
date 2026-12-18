@@ -28,6 +28,6 @@ export function turnHint(state: PublicState, you: Viewer): string {
   if (bankValues.length === 0) return "Roll the shells.";
   const usable = autoBankIndex(legal, bankValues);
   if (usable === null) return "No moves for these rolls.";
-  if (legal?.mergePair !== null && legal?.mergePair !== undefined) return "Land on your slime to merge, or tap a slime to move.";
+  if ((legal?.mergePairs?.length ?? 0) > 0) return "Land on your slime to merge, or tap a slime to move.";
   return "Tap a slime to move it.";
 }

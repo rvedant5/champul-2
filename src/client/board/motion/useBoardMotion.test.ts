@@ -10,7 +10,7 @@ describe("specsForJobs", () => {
     const prev = makeState({ tokens: [tok("0-0", 0, "outer", 12)] });
     const next = makeState({ tokens: [tok("0-0", 0, "outer", 13)] });
     const specs = specsForJobs([
-      { kind: "walk", unitTokenIds: ["0-0"], path: [[4, 2], [4, 3]], startSlotFrom: "prev", seat: 0 },
+      { kind: "walk", unitTokenIds: ["0-0"], path: [[4, 2], [4, 3]], startSlotFrom: "prev", seat: 0, runId: "1:0" },
     ], 0, 100, prev, next);
     const spec = specs.get("0-0")?.specBase;
     expect(spec).toBeTruthy();

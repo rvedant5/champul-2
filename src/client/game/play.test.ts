@@ -25,7 +25,7 @@ const oneMoveState = (): PublicState =>
   makeState({
     players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
     legal: makeLegal({
-      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [{ zone: "outer", pos: 9 }, { zone: "outer", pos: 0 }] })],
+      moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [[2, 3], [4, 2]] })],
     }),
   });
 
@@ -36,7 +36,7 @@ describe("bankChips", () => {
         makePublicPlayer(0, { rollBank: [{ value: 2, bonus: false }, { value: 8, bonus: true }] }),
         makePublicPlayer(1),
       ],
-      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, value: 2 })] }),
+      legal: makeLegal({ moves: [makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 } })] }),
     });
 
     expect(bankChips(state, me, 0).map((chip) => ({ value: chip.value, selectable: chip.selectable, selected: chip.selected }))).toEqual([
@@ -50,7 +50,7 @@ describe("bankChips", () => {
 
 describe("autoSelectBankIndex", () => {
   it("picks the lowest usable index and keeps a valid selection", () => {
-    const legal = makeLegal({ moves: [makeMove({ bankIndex: 1, value: 3 }), makeMove({ bankIndex: 2, value: 4 })] });
+    const legal = makeLegal({ moves: [makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 } }), makeMove({ bankIndex: 2, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 } })] });
     expect(autoSelectBankIndex(legal, [1, 3, 4], null)).toBe(1);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 2)).toBe(2);
     expect(autoSelectBankIndex(legal, [1, 3, 4], 0)).toBe(1);
@@ -97,8 +97,8 @@ describe("reduceCellTap", () => {
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }, { value: 2, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [{ zone: "outer", pos: 9 }, { zone: "outer", pos: 0 }] }),
-          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [{ zone: "outer", pos: 9 }, { zone: "outer", pos: 0 }, { zone: "outer", pos: 1 }] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 0 }, path: [[2, 3], [4, 2]] }),
+          makeMove({ bankIndex: 1, tokenIds: ["0-0"], to: { zone: "outer", pos: 1 }, path: [[2, 3], [4, 2], [4, 1]] }),
         ],
       }),
     });
@@ -109,7 +109,7 @@ describe("reduceCellTap", () => {
     expect(first.sel.unit).toEqual(["0-0"]);
     const dests = destinationInfo(state, null, ["0-0"]);
     expect(dests).toHaveLength(2);
-    expect(dests.map((d) => d.rollValue).sort()).toEqual([1, 2]);
+    expect(dests.map((d) => d.rollValue).sort((a, b) => a - b)).toEqual([1, 2]);
     // tap destination for value 2
     const second = reduceCellTap(first.sel, [4, 1], state, me, units);
     expect(second.send).toEqual({ type: "move", bankIndex: 1, tokenIds: ["0-0"] });
@@ -118,16 +118,16 @@ describe("reduceCellTap", () => {
   it("cycles a stack on the same cell, then moves the selected unit", () => {
     const state = makeState({
       tokens: [
-        makeToken({ id: "0-0", seat: 0, zone: "outer", pos: 2 }),
-        makeToken({ id: "0-1", seat: 0, zone: "outer", pos: 2 }),
-        makeToken({ id: "0-2", seat: 0, zone: "outer", pos: 2, unitId: "0-double" }),
-        makeToken({ id: "0-3", seat: 0, zone: "outer", pos: 2, unitId: "0-double" }),
+        makeToken(0, 0, "outer", 2),
+        makeToken(0, 1, "outer", 2),
+        makeToken(0, 2, "outer", 2, "0-double"),
+        makeToken(0, 3, "outer", 2, "0-double"),
       ],
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1)],
       legal: makeLegal({
         moves: [
-          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3 }, path: [{ zone: "outer", pos: 2 }, { zone: "outer", pos: 3 }] }),
-          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3 }, path: [{ zone: "outer", pos: 2 }, { zone: "outer", pos: 3 }], isDouble: true }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-0"], to: { zone: "outer", pos: 3 }, path: [[4, 0], [4, 1]] }),
+          makeMove({ bankIndex: 0, tokenIds: ["0-2", "0-3"], to: { zone: "outer", pos: 3 }, path: [[4, 0], [4, 1]] }),
         ],
       }),
     });
@@ -148,12 +148,12 @@ describe("reduceCellTap", () => {
       bankIndex: 0,
       tokenIds: ["0-0"],
       to: { zone: "outer", pos: 5 },
-      path: [{ zone: "outer", pos: 4 }, { zone: "outer", pos: 5 }],
+      path: [[4, 2], [3, 1]],
       capture: { kind: "needs_choice", options: [1, 2] },
     });
     const state = makeState({
       players: [makePublicPlayer(0, { rollBank: [{ value: 1, bonus: false }] }), makePublicPlayer(1), makePublicPlayer(2)],
-      tokens: [makeToken({ id: "0-0", seat: 0, zone: "outer", pos: 4 })],
+      tokens: [makeToken(0, 0, "outer", 4)],
       legal: makeLegal({ moves: [move] }),
     });
     const units = boardUnits(state);
@@ -162,7 +162,7 @@ describe("reduceCellTap", () => {
     expect(first.ask?.seats).toEqual([1, 2]);
 
     const chosen = first.ask ? captureMessage(first.ask, 2) : null;
-    expect(chosen).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-0"], captureChoice: 2 });
+    expect(chosen).toEqual({ type: "move", bankIndex: 0, tokenIds: ["0-0"], captureSeat: 2 });
   });
 
   it("clears selection on unrelated tap and ignores taps when not actionable", () => {
@@ -185,7 +185,7 @@ describe("helpers", () => {
   });
 
   it("finds the latest roller and resets selection", () => {
-    expect(rollerFromBatch(batch([{ type: "turn_start", seat: 0 }, { type: "roll", seat: 1, die: [1, 1, 0, 0], value: 2, bonus: false }]))).toBe(1);
+    expect(rollerFromBatch(batch([{ type: "turn_start", seat: 0 }, { type: "roll", seat: 1, die: [1, 1, 0, 0], value: 2, granted: 0 }]))).toBe(1);
     expect(rollerFromBatch(null)).toBeNull();
     expect(playSelectionStart(2)).toEqual({ bankIndex: 2, unit: null, cycle: 0 });
   });
