@@ -7,3 +7,7 @@ dist/
 .vscode/
 .idea/
 *.local
+
+playwright-report/
+test-results/
+playwright/.cache/

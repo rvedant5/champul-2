@@ -113,6 +113,12 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
   return (
     <div
       ref={rootRef}
+      data-testid={`token-${unit.tokenIds[0] ?? unit.key}`}
+      data-unit-key={unit.key}
+      data-seat={unit.seat}
+      data-source-row={unit.coord[0]}
+      data-source-col={unit.coord[1]}
+      data-walking={walk ? "true" : "false"}
       className={[
         "token-view",
         unit.inGoal ? "goal" : "",

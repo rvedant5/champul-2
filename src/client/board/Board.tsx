@@ -82,6 +82,7 @@ export function Board({
         <button
           key={`${row}-${col}`}
           type="button"
+          data-testid={`tile-${source[0]}-${source[1]}`}
           className={classes}
           style={style}
           aria-label={label}
@@ -90,7 +91,7 @@ export function Board({
           {dest?.rollValue ? <span className={["dest-badge", dest.bonus ? "bonus" : ""].filter(Boolean).join(" ")}>{dest.rollValue}</span> : null}
         </button>
       ) : (
-        <div key={`${row}-${col}`} className={classes} style={style} aria-hidden="true" />
+        <div key={`${row}-${col}`} data-testid={`tile-${source[0]}-${source[1]}`} className={classes} style={style} aria-hidden="true" />
       ));
     }
   }

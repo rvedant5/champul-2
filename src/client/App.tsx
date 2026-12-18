@@ -211,8 +211,8 @@ export function App() {
     panel = (
       <PlaceholderCard title="Play Champul" action={
         <>
-          <button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create room</button>
-          <button className="btn" onClick={() => startJoin(joinCode)} disabled={isValidRoomCode(joinCode) === null}>Join room</button>
+          <button className="btn primary" data-testid="create-room" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create room</button>
+          <button className="btn" data-testid="join-room" onClick={() => startJoin(joinCode)} disabled={isValidRoomCode(joinCode) === null}>Join room</button>
         </>
       }>
         <p className="muted">Roll shells, race your tokens, and get everyone home.</p>
@@ -222,10 +222,10 @@ export function App() {
           <li>No accounts, no saves</li>
         </ul>
         <label className="field">Your name
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
+          <input data-testid="name-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
         </label>
         <label className="field">Room code
-          <input value={joinCode} onChange={(e) => { setJoinCode(normalizeCode(e.target.value)); setJoinHint(null); }} maxLength={4} placeholder="ABCD" />
+          <input data-testid="join-code" value={joinCode} onChange={(e) => { setJoinCode(normalizeCode(e.target.value)); setJoinHint(null); }} maxLength={4} placeholder="ABCD" />
         </label>
         {joinHint ? <p className="error">{joinHint}</p> : null}
       </PlaceholderCard>
@@ -246,15 +246,15 @@ export function App() {
         </label>
         <div className="seat-grid">
           {seatOptions().map((opt) => (
-            <button key={opt.seat} className="seat-btn" style={{ borderColor: defaultSkin.seats[opt.colorKey].main }} onClick={() => confirmSeat(opt.seat)}>
+            <button key={opt.seat} className="seat-btn" data-testid={`seat-${opt.seat}`} style={{ borderColor: defaultSkin.seats[opt.colorKey].main }} onClick={() => confirmSeat(opt.seat)}>
               <Slime color={opt.colorKey} anim="idle" scale={1} label={opt.label} />
               <span><div className="seat-name">{opt.label}</div><div className="seat-sub">Seat {opt.seat}</div></span>
             </button>
           ))}
         </div>
         <div className="card-action">
-          <button className="btn primary" onClick={() => confirmSeat("auto")}>Any free seat</button>
-          <button className="btn" onClick={() => confirmSeat("spectator")}>Spectate</button>
+          <button className="btn primary" data-testid="seat-any" onClick={() => confirmSeat("auto")}>Any free seat</button>
+          <button className="btn" data-testid="spectate" onClick={() => confirmSeat("spectator")}>Spectate</button>
         </div>
       </PlaceholderCard>
     );

@@ -59,7 +59,7 @@ export function DicePanel({ state, you, events, onRoll }: Props) {
         <div className="dice-result">{label}</div>
         {who ? <div className="muted dice-who">{who}</div> : null}
       </div>
-      <button className="btn primary roll-btn" disabled={disabled} onClick={onRoll}>
+      <button className="btn primary roll-btn" data-testid="roll-button" disabled={disabled} onClick={onRoll}>
         Roll{pending > 0 ? ` (${pending})` : ""}
       </button>
     </div>

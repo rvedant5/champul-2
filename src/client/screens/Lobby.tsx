@@ -29,7 +29,7 @@ export function Lobby({ state, you, emojis, copied, showLink, onCopy, onStart, o
     <div className="panel lobby-card">
       <div className="lobby-head">
         <div className="room-code"><span>Room</span><strong>{state.code}</strong></div>
-        <button className="btn" onClick={onCopy}>{copied ? "Copied" : "Copy invite link"}</button>
+        <button className="btn" data-testid="copy-invite" onClick={onCopy}>{copied ? "Copied" : "Copy invite link"}</button>
       </div>
       {showLink ? <span className="copy-link">{invite}</span> : null}
       <PlayerStrip state={state} you={you} emojis={emojis} onRemove={onRemove} />
@@ -38,7 +38,7 @@ export function Lobby({ state, you, emojis, copied, showLink, onCopy, onStart, o
           <p className="muted">You are watching. You can chat with emojis only if you hold a seat.</p>
         ) : you.isHost ? (
           <>
-            <button className="btn primary" disabled={!ready} onClick={onStart}>Start match</button>
+            <button className="btn primary" data-testid="start-match" disabled={!ready} onClick={onStart}>Start match</button>
             <p className="muted">{hint}</p>
           </>
         ) : (
@@ -83,9 +83,9 @@ export function RoomDock({
     <div className="room-dock">
       <div className="panel dock-card">
         <div className="status-line">
-          <span className="badge">{conn === "open" ? "connected" : conn}</span>
+          <span className="badge" data-testid="connection-pill">{conn === "open" ? "connected" : conn}</span>
         </div>
-        <button className="btn" onClick={onAskLeave}>Leave</button>
+        <button className="btn" data-testid="leave-room" onClick={onAskLeave}>Leave</button>
         {confirmLeave ? (
           <div className="inpage-confirm" role="dialog" aria-label="Leave room?">
             <p>Leave this room?</p>

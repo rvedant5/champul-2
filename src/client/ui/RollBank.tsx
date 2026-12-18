@@ -28,6 +28,7 @@ export function RollBank({ state, you, bankIndex, onPick }: Props) {
             <button
               key={chip.index}
               type="button"
+              data-testid={`bank-chip-${chip.index}`}
               className={[
                 "roll-chip",
                 chip.selected ? "selected" : "",

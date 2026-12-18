@@ -78,9 +78,9 @@ export function PlayPanel(props: Props) {
       <div className="room-dock">
         <div className="panel dock-card">
           <div className="status-line">
-            <span className="badge">{conn === "open" ? "connected" : conn}</span>
+            <span className="badge" data-testid="connection-pill">{conn === "open" ? "connected" : conn}</span>
           </div>
-          {!finished ? <button className="btn" onClick={props.onAskLeave}>Leave</button> : null}
+          {!finished ? <button className="btn" data-testid="leave-room" onClick={props.onAskLeave}>Leave</button> : null}
           {!finished && confirmLeave ? (
             <div className="inpage-confirm" role="dialog" aria-label="Leave room?">
               <p>Leave this room?</p>
