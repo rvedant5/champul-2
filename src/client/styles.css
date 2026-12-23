@@ -253,7 +253,7 @@
 .dev-controls { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
 .dev-row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .dev-toggle { display: flex; gap: var(--space-2); align-items: center; min-height: 44px; }
-.dev-board-wrap { flex: 1; min-height: min(70dvw, 70dvh); display: flex; }
+.dev-board-wrap { flex: 1 0 auto; height: min(70dvw, 70dvh); display: flex; }
 .dock-card { padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
 .inpage-confirm { border: 2px solid var(--danger); border-radius: var(--radius-sm); padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
 .inpage-confirm p { margin: 0; }
@@ -269,7 +269,7 @@
 }
 
 @media (max-width: 700px), (orientation: portrait) {
-  .dev-board-wrap { min-height: min(90vw, 55dvh); }
+  .dev-board-wrap { height: min(90vw, 55dvh); }
   .app { height: 100dvh; }
   .app-main { flex-direction: column; }
   .board-area { flex: 1 1 58%; }

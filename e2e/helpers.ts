@@ -36,7 +36,9 @@ export async function joinRoom(page: Page, baseURL: string, code: string, name: 
 }
 
 export async function waitForLobby(page: Page): Promise<void> {
-  await expect(page.getByTestId("start-match")).toBeVisible({ timeout: 15000 });
+  // start-match is host-only; lobby-card is present for host, guest, and spectator.
+  await expect(page.locator(".lobby-card")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("connection-pill")).toHaveText("connected", { timeout: 15000 });
 }
 
 export async function startMatch(host: Page): Promise<void> {
