@@ -153,11 +153,13 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
     void (async () => {
       const start = performance.now();
       while (performance.now() - start < durationMs) {
-        const boardEl = document.querySelector(".board-frame-wrap");
-        if (boardEl) {
-          const b = boardEl.getBoundingClientRect();
-          const walkers = Array.from(document.querySelectorAll('[data-testid^="token-"][data-walking="true"]'));
+        const walkers = Array.from(document.querySelectorAll('[data-testid^="token-"][data-walking="true"]'));
+        if (walkers.length > 0) {
           for (const el of walkers) {
+            // Dev board has two boards; measure against the one that owns this walking token.
+            const boardEl = el.closest(".board-frame-wrap") ?? document.querySelector(".board-frame-wrap");
+            if (!boardEl) continue;
+            const b = boardEl.getBoundingClientRect();
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);
             const cx = r.left + r.width / 2;
