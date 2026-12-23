@@ -210,7 +210,15 @@ export function useBoardMotion(args: {
           }
         }
       } else if (isStateOnlyRefresh) {
-        // Keep active walks/specs; only advance final state reference.
+        if (snap) {
+          // Reset without remounting the board: clear any in-flight walks and start motion cleanly.
+          queueRef.current = clear();
+          activeRef.current = new Map();
+          endRef.current = {};
+          seenSeqRef.current = 0;
+          batchPrevRef.current = state;
+          motionDebug("snap/state-refresh", { stablePx });
+        }
         prevRef.current = state;
       } else {
         // same seq, no-op; keep refs current

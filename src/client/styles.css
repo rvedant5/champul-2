@@ -149,12 +149,15 @@
 .feature-list li { margin: 4px 0; }
 
 .slime-row { display: flex; gap: var(--space-3); align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: var(--space-2) 0; }
-.slime { display: inline-block; overflow: hidden; position: relative; flex: 0 0 auto; }
+.slime { display: inline-block; overflow: hidden; position: relative; flex: 0 0 auto; background-color: transparent; }
+.slime-loading { background-color: var(--slime-placeholder); border-radius: 40% 40% 45% 45%; }
+.slime-strip { position: absolute; left: 0; top: 0; image-rendering: pixelated; will-change: transform; }
 .slime-probe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.slime-idle { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) infinite; animation-delay: var(--slime-delay); }
-.slime-move { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) var(--slime-iterations, 1); animation-delay: var(--slime-delay); animation-fill-mode: forwards; }
-.slime-die { animation: slime-frames var(--slime-duration) steps(var(--slime-steps)) 1; animation-delay: 0s; animation-fill-mode: forwards; }
-@keyframes slime-frames { from { background-position-x: var(--slime-start-x); } to { background-position-x: calc(var(--slime-start-x) + var(--slime-shift)); } }
+/* jump-none holds both end frames: all N frames play, never one frame past the sheet. */
+.slime-idle > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) infinite; animation-delay: var(--slime-delay); }
+.slime-move > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) var(--slime-iterations, 1); animation-delay: var(--slime-delay); animation-fill-mode: forwards; }
+.slime-die > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) 1; animation-delay: 0s; animation-fill-mode: forwards; }
+@keyframes slime-frames { from { transform: translate(var(--slime-start-x), var(--slime-start-y)); } to { transform: translate(calc(var(--slime-start-x) + var(--slime-shift)), var(--slime-start-y)); } }
 
 .slime-fallback { display: inline-block; border-radius: 40% 40% 45% 45%; border: 2px solid rgba(0,0,0,0.25); }
 
@@ -262,7 +265,7 @@
 .how-to li { margin: 2px 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .slime-idle, .slime-move, .slime-die, .spinner, .emoji-bubble, .cowrie-tumble { animation: none; }
+  .slime-idle, .slime-move, .slime-die, .slime-idle > .slime-strip, .slime-move > .slime-strip, .slime-die > .slime-strip, .spinner, .emoji-bubble, .cowrie-tumble { animation: none; }
 }
 
 @media (max-width: 700px), (orientation: portrait) {
@@ -417,7 +420,7 @@ button.board-tile:focus-visible { outline: 3px solid var(--accent); outline-offs
 .podium-place { color: var(--text-muted); font-size: 0.9rem; }
 
 @keyframes token-hop { 0% { transform: translateY(0); } 50% { transform: translateY(calc(-1 * var(--hop-px, 0px))); } 100% { transform: translateY(0); } }
-.token-view.walking { will-change: transform; }
+/* No will-change on .token-view.walking: compositor promotion with main-thread repaints drops slime frames. */
 /* FIX2: no own-ring rectangle; silhouette selection */
 .token-sprite { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 85%; }
 .token-view.selected .token-sprite {

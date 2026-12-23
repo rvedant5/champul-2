@@ -52,11 +52,9 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
         offset: n === 1 ? 1 : i / (n - 1),
       }));
       anim = el.animate(frames, { duration: w.totalMs, delay: w.delayMs, easing: "linear", fill: "both" });
-      el.style.willChange = "transform";
       motionDebug("animation started", { runId: w.runId, jobKey: w.jobKey, totalMs: w.totalMs });
       anim.finished.then(() => {
         if (cancelled) return;
-        el.style.willChange = "";
         motionDebug("animation finished", { runId: w.runId, jobKey: w.jobKey });
         walkRef.current?.onDone(w.runId);
       }).catch((err) => {
@@ -65,12 +63,10 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
           return;
         }
         console.error("walk animation failed", err);
-        el.style.willChange = "";
         walkRef.current?.onDone(w.runId);
       });
       return () => {
         cancelled = true;
-        el.style.willChange = "";
         if (anim) {
           try { anim.cancel(); } catch { /* ignore */ }
         }

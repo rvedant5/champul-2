@@ -22,6 +22,7 @@ describe("default skin", () => {
       backgroundY: -246,
       backgroundWidth: 160,
       backgroundHeight: 504,
+      backgroundShift: -80,
     });
     expect(spriteBox(defaultSkin, "blue", "idle", 2)).toEqual({
       width: 66,
@@ -30,6 +31,7 @@ describe("default skin", () => {
       backgroundY: -492,
       backgroundWidth: 320,
       backgroundHeight: 1008,
+      backgroundShift: -160,
     });
   });
 
@@ -38,6 +40,11 @@ describe("default skin", () => {
     expect(redMove.backgroundY).toBe(-(1 * 72 + defaultSkin.tokens.crop.y));
     expect(redMove.backgroundWidth).toBe(80 * 7);
     expect(redMove.backgroundHeight).toBe(72 * 7);
+    // Last frame starts within the sheet, never at -backgroundWidth (blank).
+    expect(redMove.backgroundShift).toBe(-(7 - 1) * 80);
+    expect(redMove.backgroundX + redMove.backgroundShift).toBeGreaterThan(-redMove.backgroundWidth);
+    const redDie = spriteBox(defaultSkin, "red", "die", 1);
+    expect(redDie.backgroundShift).toBe(-(13 - 1) * 80);
   });
 
   it("points to real cowrie art in the skin", () => {

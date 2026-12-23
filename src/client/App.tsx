@@ -242,7 +242,7 @@ export function App() {
         <p className="muted">Choose your seat to join this room.</p>
         {net.refused ? <p className="error">{net.refused}</p> : null}
         <label className="field">Your name
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
+          <input data-testid="name-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
         </label>
         <div className="seat-grid">
           {seatOptions().map((opt) => (

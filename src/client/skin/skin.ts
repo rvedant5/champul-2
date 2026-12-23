@@ -95,6 +95,8 @@ export interface SpriteBox {
   backgroundY: number;
   backgroundWidth: number;
   backgroundHeight: number;
+  /** Shift from frame 0 to the last valid frame (never one frame past the sheet). */
+  backgroundShift: number;
 }
 
 /** Pixel-perfect crop and sheet geometry for one slime colour/animation/scale. */
@@ -115,6 +117,7 @@ export function spriteBox(
     backgroundY: -((row * tokens.frame.h + tokens.crop.y) * scale),
     backgroundWidth: tokens.frame.w * frames * scale,
     backgroundHeight: tokens.frame.h * tokens.sheetRows * scale,
+    backgroundShift: -(frames - 1) * tokens.frame.w * scale,
   };
 }
 

@@ -132,6 +132,12 @@ export type WalkSample = {
   hitInside: boolean;
   hitToken: string | null;
   inBoard: boolean;
+  slimeVisible: boolean;
+  spriteReady: boolean;
+  spriteFrameInSheet: boolean;
+  spriteBg: string;
+  slimeOpacity: number;
+  slimeRect: { width: number; height: number };
 };
 
 export async function startWalkSampling(page: Page, label: string, durationMs: number): Promise<void> {
@@ -163,6 +169,34 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
             const hitIsTile = !!hit?.closest('[data-testid^="tile-"]');
             const stack = (document.elementsFromPoint ? document.elementsFromPoint(cx, cy) : [hit]).filter(Boolean) as Element[];
             const stackHasToken = stack.some((n) => n.closest?.('[data-testid^="token-"]')?.getAttribute("data-testid") === tokenId);
+            // Slime sprite diagnostics: catch an off-sheet frame or an unloaded/paint-starved sheet.
+            const slime = el.querySelector(".slime") as HTMLElement | null;
+            const strip = slime?.querySelector(".slime-strip") as HTMLElement | null;
+            const probe = slime?.querySelector("img.slime-probe") as HTMLImageElement | null;
+            const slimeCs = slime ? getComputedStyle(slime) : null;
+            const stripCs = strip ? getComputedStyle(strip) : null;
+            const spriteBg = stripCs ? stripCs.backgroundImage : "none";
+            const slimeRect = slime ? slime.getBoundingClientRect() : { width: 0, height: 0 };
+            const slimeOpacity = slimeCs ? Number.parseFloat(slimeCs.opacity || "1") : 0;
+            const spriteReady = !!slime
+              && slime.getAttribute("data-sprite-ready") === "true"
+              && !slime.classList.contains("slime-loading")
+              && spriteBg.startsWith("url(")
+              && !!probe && probe.complete && probe.naturalWidth > 0;
+            let spriteFrameInSheet = false;
+            if (strip && stripCs && slimeCs) {
+              try {
+                const startX = Number.parseFloat(slimeCs.getPropertyValue("--slime-start-x"));
+                const shift = Number.parseFloat(slimeCs.getPropertyValue("--slime-shift"));
+                const matrix = new DOMMatrixReadOnly(stripCs.transform);
+                spriteFrameInSheet = Number.isFinite(startX) && Number.isFinite(shift)
+                  && matrix.m41 >= startX + shift - 1 && matrix.m41 <= startX + 1;
+              } catch { /* transform unreadable -> fail the sample */ }
+            }
+            const slimeVisible = spriteReady && spriteFrameInSheet
+              && slimeOpacity >= 0.9
+              && !!slimeCs && slimeCs.visibility === "visible" && slimeCs.display !== "none"
+              && slimeRect.width > 0 && slimeRect.height > 0;
             w.__walkSamples[label].push({
               t: Math.round(performance.now() - start),
               page: label,
@@ -177,6 +211,12 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
               hitInside: hitIsToken || stackHasToken || (cxIn && hitIsTile),
               hitToken,
               inBoard,
+              slimeVisible,
+              spriteReady,
+              spriteFrameInSheet,
+              spriteBg,
+              slimeOpacity,
+              slimeRect: { width: slimeRect.width, height: slimeRect.height },
             });
           }
         }
@@ -204,7 +244,8 @@ export function assertWalkSamples(samples: WalkSample[], label: string): void {
     s.opacity < 0.9 ||
     s.visibility !== "visible" ||
     s.display === "none" ||
-    !s.hitInside,
+    !s.hitInside ||
+    !s.slimeVisible,
   );
   expect(bad, `${label} bad walk samples: ${JSON.stringify(bad.slice(0, 3))}`).toEqual([]);
 }

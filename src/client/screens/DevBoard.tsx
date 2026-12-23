@@ -53,6 +53,7 @@ function useFps(enabled: boolean) {
     if (!enabled) return;
     let raf = 0;
     let last = performance.now();
+    let lastPaint = 0;
     const samples: Array<{ t: number; fps: number }> = [];
     const loop = (now: number) => {
       const dt = now - last;
@@ -60,7 +61,8 @@ function useFps(enabled: boolean) {
       if (dt > 0 && dt < 1000) samples.push({ t: now, fps: 1000 / dt });
       const cutoff = now - 5000;
       while (samples.length > 0 && samples[0].t < cutoff) samples.shift();
-      if (samples.length > 0) {
+      if (samples.length > 0 && now - lastPaint >= 250) {
+        lastPaint = now;
         const values = samples.map((s) => s.fps);
         const avg = values.reduce((a, b) => a + b, 0) / values.length;
         const min = Math.min(...values);
@@ -77,14 +79,14 @@ function useFps(enabled: boolean) {
 export function DevBoard() {
   const [viewSeat, setViewSeat] = useState<Seat | null>(0);
   const [lobby, setLobby] = useState(false);
-  const [demo, setDemo] = useState<{ state: PublicState; events: EventBatch | null; snap: boolean; key: number }>({ state: demoState(startTokens()), events: null, snap: true, key: 0 });
+  const [demo, setDemo] = useState<{ state: PublicState; events: EventBatch | null; snap: boolean }>({ state: demoState(startTokens()), events: null, snap: true });
   const seqRef = useRef(1);
   const fps = useFps(true);
   const base = buildDevBoardState();
   const state = lobby ? previewState({ ...base, phase: "lobby" }) : base;
 
   const run = (next: PublicState, events: EventBatch | null, snap = false) => {
-    setDemo((d) => ({ state: next, events, snap, key: d.key + 1 }));
+    setDemo({ state: next, events, snap });
   };
 
   const moveAll = () => {
@@ -148,7 +150,7 @@ export function DevBoard() {
           <button className="btn" onClick={chainOne}>Chain two moves on one slime</button>
           <button className="btn" onClick={captureHold}>Capture hold</button>
           <button className="btn" onClick={snap}>Snap</button>
-          <button className="btn" onClick={() => run(demoState(startTokens()), null, true)}>Reset demo</button>
+          <button className="btn" onClick={() => { seqRef.current = 1; run(demoState(startTokens()), null, true); }}>Reset demo</button>
         </div>
         <div className="muted">FPS (last ~5s): avg {fps.avg.toFixed(0)} / min {fps.min.toFixed(0)}</div>
       </div>
@@ -157,7 +159,7 @@ export function DevBoard() {
       </div>
       <div className="dev-board-wrap">
         <div className="muted" style={{ marginBottom: 6 }}>Walk demo board</div>
-        <Board key={demo.key} state={demo.state} viewSeat={viewSeat} events={demo.events} snap={demo.snap} />
+        <Board state={demo.state} viewSeat={viewSeat} events={demo.events} snap={demo.snap} />
       </div>
     </div>
   );
