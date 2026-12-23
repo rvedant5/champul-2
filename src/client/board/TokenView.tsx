@@ -15,9 +15,10 @@ interface Props {
   selected?: boolean;
   pulsing?: boolean;
   walk?: WalkSpec;
+  idleAnimate?: boolean;
 }
 
-export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsing = false, walk }: Props) {
+export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsing = false, walk, idleAnimate = true }: Props) {
   const skin = defaultSkin;
   const baseScale = Math.max(0.5, cellPx / skin.board.tileSize);
   const scale = (unit.inGoal ? 0.55 : point.scale) * baseScale;
@@ -103,6 +104,7 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
   const moveAnim = walk ? "move" : "idle";
   const moveIterations = walk ? Math.max(1, walk.translate.length - 1) : undefined;
   const moveCycleMs = walk?.stepMs;
+  const slimeAnimate = walk ? true : idleAnimate;
   const innerStyle: CSSProperties | undefined = selected ? { transform: "scale(1.08)", transformOrigin: "50% 85%" }
     : pulsing ? { transform: "scale(1.04)", transformOrigin: "50% 85%" } : undefined;
 
@@ -137,15 +139,15 @@ export function TokenView({ unit, point, cellPx, isOwn, selected = false, pulsin
         {unit.isDouble ? (
           <span className="token-stack" style={{ width: boxW, height: boxH }}>
             <span className="token-piece" style={hopStyle(0)}>
-              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
+              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} animate={slimeAnimate} />
             </span>
             <span className="token-piece" style={{ transform: `translate(${4 * native}px, ${-3 * native}px)`, ...hopStyle(90) }}>
-              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
+              <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} animate={slimeAnimate} />
             </span>
           </span>
         ) : (
           <span className="token-piece" style={hopStyle(0)}>
-            <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} />
+            <Slime color={unit.color} anim={moveAnim} scale={scale} label={label} iterations={moveIterations} cycleMs={moveCycleMs} animate={slimeAnimate} />
           </span>
         )}
         {unit.isDouble ? <span className="token-badge" style={{ background: seatColor }}>x2</span> : null}

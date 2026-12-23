@@ -155,6 +155,7 @@
 .slime-probe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* jump-none holds both end frames: all N frames play, never one frame past the sheet. */
 .slime-idle > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) infinite; animation-delay: var(--slime-delay); }
+.slime-idle.slime-still > .slime-strip { animation: none; }
 .slime-move > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) var(--slime-iterations, 1); animation-delay: var(--slime-delay); animation-fill-mode: forwards; }
 .slime-die > .slime-strip { animation: slime-frames var(--slime-duration) steps(var(--slime-steps), jump-none) 1; animation-delay: 0s; animation-fill-mode: forwards; }
 @keyframes slime-frames { from { transform: translate(var(--slime-start-x), var(--slime-start-y)); } to { transform: translate(calc(var(--slime-start-x) + var(--slime-shift)), var(--slime-start-y)); } }

@@ -54,6 +54,9 @@ export function Board({
   const stage = useStageSize();
   const turns = viewTurns(viewSeat);
   const boardPx = Math.max(0, stage.size);
+  // Lobby preview: all wobble. Playing: only turn seat wobbles. Finished/no turn: none.
+  const animateAllIdle = state.phase === "lobby";
+  const activeSeat = state.phase === "playing" ? state.turn : null;
   const border = 3;
   const innerPx = Math.max(0, boardPx - border * 2);
   const cellPx = innerPx / 6; // 5 cells + 1 cell total padding (half each side)
@@ -129,6 +132,7 @@ export function Board({
               const isSelected = selected !== null && idKey(unit.tokenIds) === idKey(selected);
               const isPulsing = pulseUnits !== null && pulseUnits.some((id) => unit.tokenIds.includes(id));
               const walk = motion.walks.get(idKey(unit.tokenIds));
+              const idleAnimate = animateAllIdle || unit.seat === activeSeat;
               return (
                 <TokenView
                   key={unit.key}
@@ -139,6 +143,7 @@ export function Board({
                   selected={isSelected}
                   pulsing={isPulsing}
                   walk={walk}
+                  idleAnimate={idleAnimate}
                 />
               );
             })}
@@ -171,7 +176,7 @@ export function Board({
                     className="token-shadow pixel"
                     style={{ width: `${24 * native}px`, height: `${10 * native}px`, bottom: `${-1 * native}px` }}
                   />
-                  <Slime color={pile.color} anim="idle" scale={scale} label={`${pile.color} slime`} />
+                  <Slime color={pile.color} anim="idle" scale={scale} label={`${pile.color} slime`} animate={animateAllIdle || pile.seat === activeSeat} />
                   {pile.count > 1 ? <span className="token-badge" style={{ background: seatColor }}>x{pile.count}</span> : null}
                 </div>
               );

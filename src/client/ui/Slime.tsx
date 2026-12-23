@@ -12,6 +12,8 @@ interface Props {
   label?: string;
   iterations?: number | "infinite";
   cycleMs?: number;
+  /** When false, idle slimes stay on frame 0 (no wobble). Move/die still animate. */
+  animate?: boolean;
 }
 
 // Decode every animation sheet up front so the first walk never paints an unloaded background.
@@ -22,7 +24,7 @@ if (typeof Image !== "undefined") {
 export const slimeCycleSeconds = (frames: number, fps: number, cycleMs?: number): number =>
   cycleMs !== undefined && Number.isFinite(cycleMs) && cycleMs > 0 ? cycleMs / 1000 : frames / fps;
 
-export function Slime({ color, anim, scale = 1, label, iterations, cycleMs }: Props) {
+export function Slime({ color, anim, scale = 1, label, iterations, cycleMs, animate = true }: Props) {
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(() => isSpriteLoaded(defaultSkin.tokens.anims[anim].file));
   const a = defaultSkin.tokens.anims[anim];
@@ -31,6 +33,7 @@ export function Slime({ color, anim, scale = 1, label, iterations, cycleMs }: Pr
   const duration = slimeCycleSeconds(a.frames, a.fps, cycleMs);
   const count: number | "infinite" = iterations ?? (anim === "idle" ? "infinite" : 1);
   const delay = iterations === undefined ? baseDelay : 0;
+  const idleStill = anim === "idle" && !animate;
 
   useEffect(() => {
     setBroken(false);
@@ -65,7 +68,7 @@ export function Slime({ color, anim, scale = 1, label, iterations, cycleMs }: Pr
 
   return (
     <span
-      className={`slime pixel slime-${anim}${ready ? "" : " slime-loading"}`}
+      className={`slime pixel slime-${anim}${idleStill ? " slime-still" : ""}${ready ? "" : " slime-loading"}`}
       data-sprite-ready={ready ? "true" : "false"}
       style={style}
       role="img"

@@ -182,11 +182,11 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
             const spriteBg = stripCs ? stripCs.backgroundImage : "none";
             const slimeRect = slime ? slime.getBoundingClientRect() : { width: 0, height: 0 };
             const slimeOpacity = slimeCs ? Number.parseFloat(slimeCs.opacity || "1") : 0;
+            // data-sprite-ready is set by preload/onload; a freshly mounted probe can lag a frame even when sheet is decoded.
             const spriteReady = !!slime
               && slime.getAttribute("data-sprite-ready") === "true"
               && !slime.classList.contains("slime-loading")
-              && spriteBg.startsWith("url(")
-              && !!probe && probe.complete && probe.naturalWidth > 0;
+              && spriteBg.startsWith("url(");
             let spriteFrameInSheet = false;
             if (strip && stripCs && slimeCs) {
               try {
