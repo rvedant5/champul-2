@@ -12,6 +12,8 @@ interface Props {
   label?: string;
   iterations?: number | "infinite";
   cycleMs?: number;
+  /** Delay before a finite animation starts (kill scene lunge/die stagger). */
+  delayMs?: number;
   /** When false, idle slimes stay on frame 0 (no wobble). Move/die still animate. */
   animate?: boolean;
 }
@@ -24,7 +26,7 @@ if (typeof Image !== "undefined") {
 export const slimeCycleSeconds = (frames: number, fps: number, cycleMs?: number): number =>
   cycleMs !== undefined && Number.isFinite(cycleMs) && cycleMs > 0 ? cycleMs / 1000 : frames / fps;
 
-export function Slime({ color, anim, scale = 1, label, iterations, cycleMs, animate = true }: Props) {
+export function Slime({ color, anim, scale = 1, label, iterations, cycleMs, delayMs = 0, animate = true }: Props) {
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(() => isSpriteLoaded(defaultSkin.tokens.anims[anim].file));
   const a = defaultSkin.tokens.anims[anim];
@@ -32,7 +34,7 @@ export function Slime({ color, anim, scale = 1, label, iterations, cycleMs, anim
   const baseDelay = useMemo(() => -Math.random() * (a.frames / a.fps), [a.frames, a.fps]);
   const duration = slimeCycleSeconds(a.frames, a.fps, cycleMs);
   const count: number | "infinite" = iterations ?? (anim === "idle" ? "infinite" : 1);
-  const delay = iterations === undefined ? baseDelay : 0;
+  const delay = iterations === undefined ? baseDelay : Math.max(0, delayMs) / 1000;
   const idleStill = anim === "idle" && !animate;
 
   useEffect(() => {

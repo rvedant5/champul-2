@@ -6,6 +6,7 @@ import { hostChange } from "./podium";
 export interface LogLine {
   id: number;
   text: string;
+  finish?: boolean;
 }
 
 export interface LogState {
@@ -31,7 +32,8 @@ export function appendBatch(
   let id = nextId;
   const out = [...lines];
   for (const text of describeBatch(batch, state)) {
-    out.push({ id, text });
+    const finish = /finished (1st|2nd|3rd|4th)\.$/.test(text);
+    out.push(finish ? { id, text, finish: true } : { id, text });
     id += 1;
   }
   return { lines: out.slice(-MAX_LINES), nextId: id };

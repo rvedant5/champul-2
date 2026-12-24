@@ -44,11 +44,11 @@ export function App() {
   const [lastEmojiAt, setLastEmojiAt] = useState<number | null>(null);
   const [pulsePair, setPulsePair] = useState<string[] | null>(null);
   const { net, join, send, leave, dismissError } = useRoomSocket(window.localStorage);
-  useGameSounds(net, net.server?.you.seat ?? null);
   const [motionControls, setMotionControls] = useState<MotionControls | null>(null);
   const motionRef = useRef<MotionControls | null>(null);
   motionRef.current = motionControls;
   const kill = useKillScenes(net, net.server?.state ?? null, motionRef);
+  useGameSounds(net, net.server?.you.seat ?? null, kill.droppedCaptureIds);
   const emojis = useEmojiBubbles(net);
   const autoJoinRef = useRef<string | null>(null);
 

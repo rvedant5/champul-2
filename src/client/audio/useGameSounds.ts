@@ -6,7 +6,11 @@ import { getAppAudio } from "./instance";
 import { soundsForBatch } from "./schedule";
 
 /** Thin bridge: server event batches and emoji messages to the audio engine. */
-export function useGameSounds(net: ClientNet, viewerSeat: Seat | null): void {
+export function useGameSounds(
+  net: ClientNet,
+  viewerSeat: Seat | null,
+  droppedCaptureIds?: { current: Set<string> },
+): void {
   const events = net.events;
   const snap = net.snap;
   const emojiSeq = net.emojiSeq;
@@ -33,14 +37,14 @@ export function useGameSounds(net: ClientNet, viewerSeat: Seat | null): void {
     }
     if (events.seq <= lastBatchSeq.current) return;
     lastBatchSeq.current = events.seq;
-    if (snap) return;
+    if (snap || (typeof document !== "undefined" && document.visibilityState === "hidden")) return;
     const cues = soundsForBatch(events, {
       viewerSeat,
       reducedMotion: prefersReducedMotion(window),
-    });
+    }, droppedCaptureIds?.current);
     const audio = getAppAudio();
     for (const cue of cues) audio.play(cue.sound, { delayMs: cue.atMs, variant: cue.variant });
-  }, [events, snap, viewerSeat]);
+  }, [events, snap, viewerSeat, droppedCaptureIds]);
 
   useEffect(() => {
     if (emojiSeq < lastEmojiSeq.current) {

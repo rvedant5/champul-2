@@ -6,6 +6,7 @@ import { Slime } from "../ui/Slime";
 import { useStageSize } from "../ui/useStageSize";
 import { clusterLayout } from "./cluster";
 import { useBoardMotion, type MotionControls } from "./motion/useBoardMotion";
+import { useGoalCelebration } from "../game/useGoalCelebration";
 import type { RunningJob } from "./motion/queue";
 import { rotateCoord, unrotateCoord, viewTurns } from "./rotate";
 import { tileImageFor, tileKind } from "./tiles";
@@ -70,6 +71,7 @@ export function Board({
   const padPx = cellPx / 2;
   const gridPx = cellPx * 5;
   const motion = useBoardMotion({ state, events, snap, turns, cellPx, sceneIds, onJobFinished, onControls: onMotionControls });
+  const celebration = useGoalCelebration(events, snap);
 
   const cells = [];
   for (let row = 0; row < 5; row += 1) {
@@ -184,11 +186,28 @@ export function Board({
                     style={{ width: `${24 * native}px`, height: `${10 * native}px`, bottom: `${-1 * native}px` }}
                   />
                   <Slime color={pile.color} anim="idle" scale={scale} label={`${pile.color} slime`} animate={animateAllIdle || pile.seat === activeSeat} />
-                  {pile.count > 1 ? <span className="token-badge" style={{ background: seatColor }}>x{pile.count}</span> : null}
+                  {pile.count > 1 ? <span className={`token-badge${celebration.popBadge ? " goal-pop" : ""}`} style={{ background: seatColor }}>x{pile.count}</span> : null}
                 </div>
               );
             })}
           </div>
+          {celebration.sparkles ? (
+            <div className="goal-sparkles" key={celebration.key} style={{ left: "50%", top: "50%" }} aria-hidden="true">
+              {celebration.sparkles.map((s, index) => (
+                <span
+                  key={index}
+                  className="goal-sparkle"
+                  data-testid="goal-sparkle"
+                  style={{
+                    ["--sparkle-dx" as string]: `${s.dx}px`,
+                    ["--sparkle-dy" as string]: `${s.dy}px`,
+                    ["--sparkle-size" as string]: `${s.size}px`,
+                    ["--sparkle-delay" as string]: `${s.delayMs}ms`,
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

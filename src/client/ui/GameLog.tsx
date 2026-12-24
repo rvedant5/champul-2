@@ -11,6 +11,7 @@ export function GameLog({ lines }: Props) {
   );
   const listRef = useRef<HTMLDivElement | null>(null);
   const latest = lines.length > 0 ? lines[lines.length - 1].text : "No moves yet.";
+  const lastFinish = lines.slice(-3).reverse().find((line) => line.finish);
 
   useEffect(() => {
     const node = listRef.current;
@@ -25,7 +26,12 @@ export function GameLog({ lines }: Props) {
         <span className="roll-bank-title">Game log</span>
         <span className="muted">{open ? "Hide" : "Show"}</span>
       </button>
-      <div className="log-ticker" aria-live="polite">{latest}</div>
+      <div
+        key={lastFinish ? `finish-${lastFinish.id}` : "ticker"}
+        className={`log-ticker${lastFinish ? " finish-flash" : ""}`}
+        data-testid={lastFinish ? "finish-flash" : undefined}
+        aria-live="polite"
+      >{latest}</div>
       {open ? (
         <div className="log-list" ref={listRef} aria-label="Game log">
           {lines.length === 0 ? <div className="muted">Nothing has happened yet.</div> : null}

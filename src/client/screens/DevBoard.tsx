@@ -4,6 +4,7 @@ import type { GameEvent } from "../../shared/engine/events";
 import type { EventBatch, PublicState } from "../../shared/room/protocol";
 import type { Seat, Token } from "../../shared/types";
 import { Board } from "../board/Board";
+import { MOTION } from "../board/motion/config";
 import type { MotionControls } from "../board/motion/useBoardMotion";
 import { buildDevBoardState } from "../board/devSample";
 import { previewState } from "../board/lobbyPreview";
@@ -153,13 +154,15 @@ export function DevBoard() {
   const state = lobby ? previewState({ ...base, phase: "lobby" }) : base;
 
   const [killActive, setKillActive] = useState(false);
+  const [slowKill, setSlowKill] = useState(false);
+  const killTimeScale = slowKill ? MOTION.KILL_SLOW_FACTOR : 1;
   const [killDemo, setKillDemo] = useState<{ state: PublicState; events: EventBatch | null; snap: boolean }>({ state: demoState(killBaseTokens()), events: null, snap: true });
   const [pendingKill, setPendingKill] = useState<{ state: PublicState; events: GameEvent[]; seq: number } | null>(null);
   const killMotionRef = useRef<MotionControls | null>(null);
   const setKillMotion = useCallback((controls: MotionControls) => { killMotionRef.current = controls; }, []);
   const killSeqRef = useRef(1);
   const killNet: ClientNet = { ...initialNet, events: killDemo.events, snap: killDemo.snap };
-  const kill = useKillScenes(killNet, killDemo.state, killMotionRef);
+  const kill = useKillScenes(killNet, killDemo.state, killMotionRef, killTimeScale);
   const killSceneIds = killDemo.events ? scenesFromBatch(killDemo.events, killDemo.state).map((s) => s.id) : undefined;
 
   useEffect(() => {
@@ -218,6 +221,21 @@ export function DevBoard() {
     run(demoState(movedTokens()), { seq, events: [] }, true);
   };
 
+  const goalDemo = () => {
+    const seq = seqRef.current++;
+    const tokens: Token[] = [
+      baseTok("0-g", 0, "goal", 0),
+      baseTok("0-0", 0, "inner", 1),
+      baseTok("1-0", 1, "outer", 0),
+      baseTok("2-0", 2, "outer", 4),
+      baseTok("3-0", 3, "outer", 8),
+    ];
+    run(demoState(tokens), { seq, events: [
+      { type: "move", seat: 0, tokenIds: ["0-0"], from: { zone: "inner", pos: 1 }, to: { zone: "goal", pos: 0, loop: false }, path: [[1, 2], [2, 2]] },
+      { type: "goal", seat: 0, tokenIds: ["0-0"] },
+    ] });
+  };
+
   return (
     <>
       <div className="dev-page">
@@ -244,6 +262,7 @@ export function DevBoard() {
             <button className="btn" onClick={chainOne}>Chain two moves on one slime</button>
             <button className="btn" onClick={captureHold}>Capture hold</button>
             <button className="btn" onClick={snap}>Snap</button>
+            <button className="btn" data-testid="goal-demo" onClick={goalDemo}>Goal celebration</button>
             <button className="btn" onClick={() => { seqRef.current = 1; run(demoState(startTokens()), null, true); }}>Reset demo</button>
           </div>
           <div className="dev-row">
@@ -251,6 +270,10 @@ export function DevBoard() {
             {killDemos.map((d) => (
               <button key={d.testId} className="btn" data-testid={d.testId} onClick={() => startKill(d.events, d.tokens)}>{d.label}</button>
             ))}
+            <label className="dev-toggle">
+              <input type="checkbox" data-testid="kill-slow-toggle" checked={slowKill} onChange={(e) => setSlowKill(e.target.checked)} />
+              Replay slow (x0.25)
+            </label>
           </div>
           <div className="muted">FPS (last ~5s): avg {fps.avg.toFixed(0)} / min {fps.min.toFixed(0)}</div>
           </div>
@@ -269,7 +292,7 @@ export function DevBoard() {
         )}
       </div>
       <KillToast toasts={kill.toasts} onDismiss={kill.dismissToast} />
-      {kill.current ? <KillScene scene={kill.current} onSkip={kill.skip} /> : null}
+      {kill.current ? <KillScene scene={kill.current} onSkip={kill.skip} timeScale={killTimeScale} /> : null}
     </>
   );
 }

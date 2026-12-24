@@ -21,12 +21,18 @@ export function hopTimes(steps: number, stepMs: number): number[] {
   return Array.from({ length: n }, (_, i) => i * dt);
 }
 
-const walkEndMs = (steps: number): number => Math.min(Math.max(0, steps) * MOTION.STEP_MS, MOTION.MAX_WALK_MS);
+export const walkEndMs = (steps: number): number => Math.min(Math.max(0, steps) * MOTION.STEP_MS, MOTION.MAX_WALK_MS);
 
-export function soundsForBatch(batch: EventBatch | null, ctx: ScheduleCtx): SoundCue[] {
+/** `droppedCaptureIds` holds scene ids (`seq:index`) whose cutscene was dropped or collapsed to a toast. */
+export function soundsForBatch(
+  batch: EventBatch | null,
+  ctx: ScheduleCtx,
+  droppedCaptureIds?: ReadonlySet<string>,
+): SoundCue[] {
   if (batch === null) return [];
   const out: SoundCue[] = [];
   let lastWalkSteps = 0;
+  let captureIndex = 0;
 
   for (const event of batch.events) {
     switch (event.type) {
@@ -45,9 +51,12 @@ export function soundsForBatch(batch: EventBatch | null, ctx: ScheduleCtx): Soun
       case "turn":
         if (ctx.viewerSeat !== null && event.seat === ctx.viewerSeat) out.push({ sound: "turn", atMs: 0 });
         break;
-      case "capture":
-        out.push({ sound: "capture", atMs: walkEndMs(lastWalkSteps) });
+      case "capture": {
+        // Played at impact by KillScene; only fall back here when the scene was dropped/toast.
+        const sceneId = `${batch.seq}:${captureIndex++}`;
+        if (droppedCaptureIds?.has(sceneId)) out.push({ sound: "capture", atMs: walkEndMs(lastWalkSteps) });
         break;
+      }
       case "goal":
         out.push({ sound: "goal", atMs: walkEndMs(lastWalkSteps) });
         break;

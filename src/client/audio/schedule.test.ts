@@ -52,20 +52,39 @@ describe("soundsForBatch", () => {
     expect(soundsForBatch(theirs, ctx(1))).toEqual([{ sound: "turn", atMs: 0 }]);
   });
 
-  it("places capture and goal at the walk end capped by MAX_WALK_MS", () => {
+  it("leaves capture to the scene, plays goal at the walk end capped by MAX_WALK_MS", () => {
     const cues = soundsForBatch(batch([
       moveEvent(4),
       { type: "capture", seat: 0, victimIds: ["1-0"], victimSeats: [1] },
       { type: "goal", seat: 0, tokenIds: ["0-0"] },
     ]), ctx());
-    expect(cues.filter((c) => c.sound === "capture")).toEqual([{ sound: "capture", atMs: 3 * MOTION.STEP_MS }]);
+    expect(cues.filter((c) => c.sound === "capture")).toEqual([]);
     expect(cues.filter((c) => c.sound === "goal")).toEqual([{ sound: "goal", atMs: 3 * MOTION.STEP_MS }]);
 
     const long = soundsForBatch(batch([
       moveEvent(20),
       { type: "capture", seat: 0, victimIds: ["1-0"], victimSeats: [1] },
     ]), ctx());
-    expect(long.find((c) => c.sound === "capture")?.atMs).toBe(MOTION.MAX_WALK_MS);
+    expect(long.find((c) => c.sound === "capture")).toBeUndefined();
+  });
+
+  it("plays capture from soundsForBatch only for dropped/collapsed scenes", () => {
+    const captureBatch = batch([
+      moveEvent(4),
+      { type: "capture", seat: 0, victimIds: ["1-0"], victimSeats: [1] },
+    ]);
+    const dropped = new Set(["1:0"]);
+    expect(soundsForBatch(captureBatch, ctx(), dropped).filter((c) => c.sound === "capture"))
+      .toEqual([{ sound: "capture", atMs: 3 * MOTION.STEP_MS }]);
+    expect(soundsForBatch(captureBatch, ctx(), new Set(["1:1"])).filter((c) => c.sound === "capture"))
+      .toEqual([]);
+
+    const long = batch([
+      moveEvent(20),
+      { type: "capture", seat: 0, victimIds: ["1-0"], victimSeats: [1] },
+    ]);
+    expect(soundsForBatch(long, ctx(), new Set(["1:0"])).find((c) => c.sound === "capture")?.atMs)
+      .toBe(MOTION.MAX_WALK_MS);
   });
 
   it("schedules merge, split and finish at 0", () => {

@@ -23,6 +23,8 @@ export interface KillSceneView {
   skip: () => void;
   dismissToast: (id: string) => void;
   onWalkFinished: (job: RunningJob) => void;
+  /** Scene ids whose impact sound belongs to soundsForBatch (dropped/toast/reduced). */
+  droppedCaptureIds: { current: Set<string> };
 }
 
 /** Turns net event batches into cutscenes once per seq, gated on the capturing walk. */
@@ -30,6 +32,7 @@ export function useKillScenes(
   net: ClientNet,
   state: PublicState | null,
   motion: { current: MotionControls | null },
+  timeScale = 1,
 ): KillSceneView {
   const [queue, setQueue] = useState<SceneQueue>(emptySceneQueue);
   const [pendingTick, setPendingTick] = useState(0);
@@ -37,6 +40,7 @@ export function useKillScenes(
   queueRef.current = queue;
   const lastSeqRef = useRef(0);
   const pendingRef = useRef<Set<string>>(new Set());
+  const droppedRef = useRef<Set<string>>(new Set());
   const events = net.events;
   const snap = net.snap;
 
@@ -61,10 +65,24 @@ export function useKillScenes(
   }, []);
 
   useEffect(() => {
+    const onVisibility = () => {
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") return;
+      const scene = queueRef.current.current;
+      if (scene) droppedRef.current.add(scene.id);
+      pendingRef.current.clear();
+      motion.current?.releaseAllHolds();
+      setQueue(emptySceneQueue());
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [motion]);
+
+  useEffect(() => {
     if (events === null) {
       if (lastSeqRef.current !== 0) {
         lastSeqRef.current = 0;
         pendingRef.current.clear();
+        droppedRef.current.clear();
         motion.current?.releaseAllHolds();
         setQueue(emptySceneQueue());
       }
@@ -80,6 +98,7 @@ export function useKillScenes(
     const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
     const reduced = prefersReducedMotion(typeof window !== "undefined" ? window : undefined);
     if (shouldSkipAll(behind, hidden, snap)) {
+      for (const scene of scenes) droppedRef.current.add(scene.id);
       motion.current?.releaseAllHolds();
       pendingRef.current.clear();
       setQueue(emptySceneQueue());
@@ -87,19 +106,18 @@ export function useKillScenes(
     }
 
     let next = queueRef.current;
-    const collapsed: string[] = [];
     let addedPending = false;
     for (const scene of scenes) {
       const before = next;
       next = enqueueScene(next, scene);
-      if (next.toasts.length > before.toasts.length) {
-        collapsed.push(scene.id);
-      } else if (scene.moverKey && !reduced) {
+      if (next.toasts.length > before.toasts.length || reduced) {
+        // No scene impact sound for toast/reduced: soundsForBatch plays it at walk end.
+        droppedRef.current.add(scene.id);
+      } else if (scene.moverKey) {
         pendingRef.current.add(scene.moverKey);
         addedPending = true;
       }
     }
-    for (const id of collapsed) motion.current?.dropHold(id);
     if (addedPending) setPendingTick((t) => t + 1);
     setQueue(next);
   }, [events, snap, state, motion]);
@@ -109,14 +127,14 @@ export function useKillScenes(
 
   useEffect(() => {
     if (!current || waitingForWalk) return;
-    const duration = prefersReducedMotion(typeof window !== "undefined" ? window : undefined)
+    const duration = (prefersReducedMotion(typeof window !== "undefined" ? window : undefined)
       ? MOTION.KILL_REDUCED_MS
-      : MOTION.KILL_SCENE_MS;
+      : MOTION.KILL_SCENE_MS) * timeScale;
     const scene = queueRef.current.current;
     if (!scene) return;
     const timer = window.setTimeout(() => closeScene(scene), duration);
     return () => window.clearTimeout(timer);
-  }, [current?.id, waitingForWalk, pendingTick, closeScene]);
+  }, [current?.id, waitingForWalk, pendingTick, closeScene, timeScale]);
 
-  return { current, toasts: queue.toasts, skip, dismissToast, onWalkFinished };
+  return { current, toasts: queue.toasts, skip, dismissToast, onWalkFinished, droppedCaptureIds: droppedRef };
 }
