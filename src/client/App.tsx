@@ -16,8 +16,13 @@ import { DevBoard } from "./screens/DevBoard";
 import { useEmojiBubbles } from "./screens/useEmojiBubbles";
 import { useGameSounds } from "./audio/useGameSounds";
 import { Board } from "./board/Board";
+import type { MotionControls } from "./board/motion/useBoardMotion";
 import { previewState } from "./board/lobbyPreview";
 import { usePlaySelection } from "./game/usePlaySelection";
+import { useKillScenes } from "./game/useKillScenes";
+import { scenesFromBatch } from "./game/killScene";
+import { KillScene } from "./ui/KillScene";
+import { KillToast } from "./ui/KillToast";
 import type { Seat } from "../shared/types";
 
 function randomCode(): string {
@@ -40,6 +45,10 @@ export function App() {
   const [pulsePair, setPulsePair] = useState<string[] | null>(null);
   const { net, join, send, leave, dismissError } = useRoomSocket(window.localStorage);
   useGameSounds(net, net.server?.you.seat ?? null);
+  const [motionControls, setMotionControls] = useState<MotionControls | null>(null);
+  const motionRef = useRef<MotionControls | null>(null);
+  motionRef.current = motionControls;
+  const kill = useKillScenes(net, net.server?.state ?? null, motionRef);
   const emojis = useEmojiBubbles(net);
   const autoJoinRef = useRef<string | null>(null);
 
@@ -172,6 +181,9 @@ export function App() {
           pulseUnits={pulsePair}
           events={net.events}
           snap={net.snap}
+          sceneIds={net.events && server ? scenesFromBatch(net.events, server.state).map((s) => s.id) : undefined}
+          onMotionControls={setMotionControls}
+          onJobFinished={kill.onWalkFinished}
         />
       );
     }
@@ -351,7 +363,13 @@ export function App() {
     );
   }
 
-  return <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />;
+  return (
+    <>
+      <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />
+      <KillToast toasts={kill.toasts} onDismiss={kill.dismissToast} />
+      {kill.current ? <KillScene scene={kill.current} onSkip={kill.skip} /> : null}
+    </>
+  );
 }
 
 

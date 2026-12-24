@@ -1,12 +1,16 @@
 ﻿import type { MotionJob, UnitKey } from "./plan";
 import { idKey } from "./plan";
 import { MOTION } from "./config";
+import { withWalkDone } from "./holds";
 
 export type RunningJob = Extract<MotionJob, { kind: "walk" }>;
 
 export interface HeldToken {
   until: UnitKey;
   prev?: { zone: string; pos: number; unitId: string | null };
+  /** Cutscene ids that must also end before the victim returns to its new square. */
+  scenes?: string[];
+  walkDone?: boolean;
 }
 
 export interface QueueState {
@@ -23,6 +27,7 @@ export function enqueue(
   queue: QueueState,
   job: MotionJob,
   prevToken?: (id: string) => { zone: string; pos: number; unitId: string | null } | null,
+  sceneIds?: readonly string[],
 ): QueueState {
   if (job.kind === "hold") {
     const until = idKey(job.capturedBy);
@@ -30,7 +35,12 @@ export function enqueue(
     const held = { ...queue.held };
     for (const tokenId of job.tokenIds) {
       const prev = prevToken?.(tokenId) ?? undefined;
-      held[tokenId] = prev ? { until, prev } : { until };
+      held[tokenId] = {
+        until,
+        ...(prev ? { prev } : {}),
+        ...(sceneIds && sceneIds.length > 0 ? { scenes: [...sceneIds] } : {}),
+        walkDone: false,
+      };
     }
     return { ...queue, held };
   }
@@ -57,15 +67,11 @@ export function enqueue(
   return { ...queue, dropped: true };
 }
 
-/** Finish a running walk: release holds for it and start next queued walk. */
+/** Finish a running walk: land its holds (unless a cutscene still gates them) and start next walk. */
 export function finish(queue: QueueState, key: UnitKey): { queue: QueueState; next: RunningJob | null } {
   const waiting = [...(queue.waiting[key] ?? [])];
   const next = waiting.shift() ?? null;
-
-  const held: QueueState["held"] = {};
-  for (const [tokenId, hold] of Object.entries(queue.held)) {
-    if (hold.until !== key) held[tokenId] = hold;
-  }
+  const held = withWalkDone(queue.held, key);
 
   const running = { ...queue.running, [key]: next };
   const waitingMap = { ...queue.waiting, [key]: waiting };

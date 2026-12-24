@@ -458,3 +458,61 @@ button.board-tile:focus-visible { outline: 3px solid var(--accent); outline-offs
   box-shadow: 0 1px 2px rgba(0,0,0,0.5);
 }
 .dest-badge.bonus { border-color: #f0cf72; color: #ffe89a; }
+
+/* M10a kill cutscene overlay + collapsed toasts */
+.kill-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--space-3);
+  background: rgba(12, 14, 12, 0.78);
+  cursor: pointer;
+}
+.kill-window {
+  width: min(88vw, 480px);
+  max-height: 80dvh;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+  border: 3px solid var(--accent);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+  transform: scale(0.6);
+  transition: transform 150ms ease-out;
+  overflow: hidden;
+}
+.kill-window.kill-entered, .kill-window.kill-reduced { transform: scale(1); }
+.kill-window.kill-reduced { transition: none; }
+.kill-banner-row { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.kill-banner { font-family: var(--font-display); font-size: 1.15rem; color: var(--accent); }
+.kill-chip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.4); flex: 0 0 auto; }
+.kill-stage {
+  min-height: 150px;
+  display: flex; align-items: center; justify-content: space-around; gap: 8px;
+  padding: 12px 8px;
+  background-color: var(--panel-alt);
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+  border: 2px solid var(--border);
+}
+.kill-figure { flex: 0 1 40%; display: flex; align-items: center; justify-content: center; position: relative; min-width: 0; }
+.kill-figure .slime { flex: 0 0 auto; }
+.kill-figure-killer { transform: scaleX(-1); }
+.kill-count {
+  position: absolute; right: 0; bottom: 0;
+  padding: 1px 5px; border-radius: 999px;
+  background: rgba(20,16,10,0.85); border: 1px solid var(--accent);
+  color: #f6e7b2; font-size: 0.8rem; font-weight: 700;
+}
+.kill-hint { text-align: center; font-size: 0.8rem; }
+.kill-toasts {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 110; display: flex; flex-direction: column; gap: 4px;
+  width: min(92vw, 420px); pointer-events: none;
+}
+.kill-toast {
+  padding: 6px 10px; text-align: center; font-size: 0.85rem; font-weight: 700;
+  background: rgba(90,47,42,0.94); border: 2px solid #a53030; border-radius: var(--radius-sm);
+  color: #f6d8d2; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kill-window { transition: none; transform: scale(1); }
+}

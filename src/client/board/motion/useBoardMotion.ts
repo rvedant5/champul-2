@@ -8,6 +8,7 @@ import { MOTION } from "./config";
 import { walkOffsets, walkTimeline } from "./keyframes";
 import { planMotion } from "./plan";
 import { clear, enqueue, finish, shouldSnap, type QueueState, type RunningJob } from "./queue";
+import { HOLD_TIMEOUT_MS, dropSceneHolds, hasHolds, releaseAllHolds as releaseAllHoldEntries, releaseSceneHolds } from "./holds";
 import { prefersReducedMotion } from "./reducedMotion";
 import { motionDebug } from "./debug";
 
@@ -29,6 +30,17 @@ export interface BoardMotion {
   displayState: PublicState;
   walks: Map<string, WalkSpec>;
   busy: boolean;
+  /** Release the hold gating a finished/skipped cutscene. */
+  releaseHold: (sceneId: string) => void;
+  /** Drop holds immediately when a scene is collapsed or skipped entirely. */
+  dropHold: (sceneId: string) => void;
+  releaseAllHolds: () => void;
+}
+
+export interface MotionControls {
+  releaseHold: (sceneId: string) => void;
+  dropHold: (sceneId: string) => void;
+  releaseAllHolds: () => void;
 }
 
 interface ActiveWalk {
@@ -111,9 +123,11 @@ export function useBoardMotion(args: {
   snap: boolean;
   turns: number;
   cellPx: number;
+  sceneIds?: string[];
   onJobFinished?: (job: RunningJob) => void;
+  onControls?: (controls: MotionControls) => void;
 }): BoardMotion {
-  const { state, events, snap, turns, cellPx, onJobFinished } = args;
+  const { state, events, snap, turns, cellPx, sceneIds, onJobFinished, onControls } = args;
   const prevRef = useRef<PublicState | null>(null);
   const batchPrevRef = useRef<PublicState | null>(null);
   const queueRef = useRef<QueueState>(clear());
@@ -123,6 +137,37 @@ export function useBoardMotion(args: {
   const cellPxRef = useRef<number>(0);
   const [, force] = useState(0);
   const bump = () => force((t) => t + 1);
+
+  const releaseHold = useCallback((sceneId: string) => {
+    const q = queueRef.current;
+    const held = releaseSceneHolds(q.held, sceneId);
+    if (held !== q.held) {
+      queueRef.current = { ...q, held };
+      bump();
+    }
+  }, []);
+
+  const dropHold = useCallback((sceneId: string) => {
+    const q = queueRef.current;
+    const held = dropSceneHolds(q.held, sceneId);
+    if (held !== q.held) {
+      queueRef.current = { ...q, held };
+      bump();
+    }
+  }, []);
+
+  const releaseAll = useCallback(() => {
+    const q = queueRef.current;
+    const held = releaseAllHoldEntries(q.held);
+    if (held !== q.held) {
+      queueRef.current = { ...q, held };
+      bump();
+    }
+  }, []);
+
+  useEffect(() => {
+    onControls?.({ releaseHold, dropHold, releaseAllHolds: releaseAll });
+  }, [onControls, releaseHold, dropHold, releaseAll]);
 
   cellPxRef.current = stableCellPx(cellPx, cellPxRef.current);
   const stablePx = cellPxRef.current;
@@ -167,9 +212,12 @@ export function useBoardMotion(args: {
             let q = queueRef.current;
             const beforeRunning = new Set(Object.keys(q.running).filter((k) => q.running[k]));
             const plannedRuns: Array<RunningJob & { runId: string }> = [];
+            let captureIndex = 0;
             jobs.forEach((job, i) => {
               if (job.kind !== "walk") {
-                q = enqueue(q, job, prevToken);
+                const id = sceneIds?.[captureIndex];
+                captureIndex += 1;
+                q = enqueue(q, job, prevToken, id ? [id] : undefined);
                 return;
               }
               const runJob: RunningJob & { runId: string } = { ...job, runId: `${seq}:${i}` };
@@ -235,6 +283,18 @@ export function useBoardMotion(args: {
     }
   }
 
+  // Safety net: never leave a victim stuck on its old square for more than 6 s.
+  const heldCount = hasHolds(queueRef.current.held) ? Object.keys(queueRef.current.held).length : 0;
+  useEffect(() => {
+    if (heldCount === 0) return;
+    const timer = window.setTimeout(() => {
+      if (!hasHolds(queueRef.current.held)) return;
+      console.error("kill scene hold timed out; released all holds");
+      releaseAll();
+    }, HOLD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [heldCount, releaseAll]);
+
   const onDone = useCallback((runId: string) => {
     try {
       // find jobKey by runId
@@ -295,7 +355,7 @@ export function useBoardMotion(args: {
   }, [state, onJobFinished, specsForRunning]);
 
   if (!state) {
-    return { displayState: { code: "", phase: "lobby", players: [null, null, null, null], spectators: [], tokens: [], landedThisTurn: [], turn: null, hostSeat: null, lastRoll: null, places: [], removePrompt: null, legal: null }, walks: new Map(), busy: false };
+    return { displayState: { code: "", phase: "lobby", players: [null, null, null, null], spectators: [], tokens: [], landedThisTurn: [], turn: null, hostSeat: null, lastRoll: null, places: [], removePrompt: null, legal: null }, walks: new Map(), busy: false, releaseHold, dropHold, releaseAllHolds: releaseAll };
   }
 
   const displayState = applyHolds(state, batchPrevRef.current, queueRef.current.held);
@@ -303,5 +363,5 @@ export function useBoardMotion(args: {
   for (const [key, active] of activeRef.current.entries()) {
     walks.set(key, { ...active.specBase, onDone });
   }
-  return { displayState, walks, busy: walks.size > 0 };
+  return { displayState, walks, busy: walks.size > 0, releaseHold, dropHold, releaseAllHolds: releaseAll };
 }

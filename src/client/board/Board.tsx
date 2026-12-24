@@ -5,7 +5,8 @@ import { defaultSkin } from "../skin/skin";
 import { Slime } from "../ui/Slime";
 import { useStageSize } from "../ui/useStageSize";
 import { clusterLayout } from "./cluster";
-import { useBoardMotion } from "./motion/useBoardMotion";
+import { useBoardMotion, type MotionControls } from "./motion/useBoardMotion";
+import type { RunningJob } from "./motion/queue";
 import { rotateCoord, unrotateCoord, viewTurns } from "./rotate";
 import { tileImageFor, tileKind } from "./tiles";
 import { boardUnits, goalPiles, placeUnits } from "./units";
@@ -32,6 +33,9 @@ interface Props {
   pulseUnits?: string[] | null;
   events?: EventBatch | null;
   snap?: boolean;
+  sceneIds?: string[];
+  onMotionControls?: (controls: MotionControls) => void;
+  onJobFinished?: (job: RunningJob) => void;
 }
 
 const same = (a: Coord, b: Coord): boolean => a[0] === b[0] && a[1] === b[1];
@@ -49,6 +53,9 @@ export function Board({
   pulseUnits = null,
   events = null,
   snap = false,
+  sceneIds,
+  onMotionControls,
+  onJobFinished,
 }: Props) {
   const skin = defaultSkin;
   const stage = useStageSize();
@@ -62,7 +69,7 @@ export function Board({
   const cellPx = innerPx / 6; // 5 cells + 1 cell total padding (half each side)
   const padPx = cellPx / 2;
   const gridPx = cellPx * 5;
-  const motion = useBoardMotion({ state, events, snap, turns, cellPx });
+  const motion = useBoardMotion({ state, events, snap, turns, cellPx, sceneIds, onJobFinished, onControls: onMotionControls });
 
   const cells = [];
   for (let row = 0; row < 5; row += 1) {

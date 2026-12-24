@@ -1,5 +1,6 @@
 ﻿import type { Seat } from "../../shared/types";
 import type { SoundId } from "../audio/sounds";
+import { MOTION } from "../board/motion/config";
 
 export type HexColor = `#${string}`;
 
@@ -40,7 +41,12 @@ export interface Skin {
   };
   emojis: string[];
   cowries: { up: string; down: string } | null;
-  killScene?: { name: string };
+  killScene: {
+    windowRadius: string;
+    groundTile: string;
+    scale: number;
+    durationMs: number;
+  };
   /** Optional file URL per sound; unset sounds use synthesized recipes. */
   sounds?: Partial<Record<SoundId, string>>;
 }
@@ -87,6 +93,12 @@ export const defaultSkin: Skin = {
   cowries: {
     up: "/skin/default/cowries/cowrie_up.png",
     down: "/skin/default/cowries/cowrie_down.png",
+  },
+  killScene: {
+    windowRadius: "12px",
+    groundTile: "normal",
+    scale: 4.5,
+    durationMs: MOTION.KILL_SCENE_MS,
   },
 };
 

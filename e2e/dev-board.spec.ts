@@ -26,7 +26,7 @@ test("dev board walk demos keep tokens visible", async ({ page }, testInfo) => {
   ];
 
   // actor-flow with viewer seat = mover seat: set view to Red (seat 0) which is mover in demos
-  await page.getByRole("button", { name: "Red" }).click();
+  await page.getByRole("button", { name: "Red", exact: true }).click();
   const actorSamples = await runAndSample("actor-seat-red", "Move all 4 seats at once");
   samples.push(...actorSamples);
 
