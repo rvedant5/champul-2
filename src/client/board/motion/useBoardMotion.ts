@@ -1,4 +1,4 @@
-﻿import { useCallback, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import type { EventBatch, PublicState } from "../../../shared/room/protocol";
 import type { Coord } from "../../../shared/types";
 import { boardUnits, placeUnits } from "../units";
