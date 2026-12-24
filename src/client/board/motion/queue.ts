@@ -35,11 +35,11 @@ export function enqueue(
     const held = { ...queue.held };
     for (const tokenId of job.tokenIds) {
       const prev = prevToken?.(tokenId) ?? undefined;
+      const hasScenes = !!sceneIds && sceneIds.length > 0;
       held[tokenId] = {
         until,
         ...(prev ? { prev } : {}),
-        ...(sceneIds && sceneIds.length > 0 ? { scenes: [...sceneIds] } : {}),
-        walkDone: false,
+        ...(hasScenes ? { scenes: [...sceneIds!], walkDone: false } : {}),
       };
     }
     return { ...queue, held };

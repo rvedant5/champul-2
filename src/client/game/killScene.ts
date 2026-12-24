@@ -91,6 +91,7 @@ export function startNext(q: SceneQueue): SceneQueue {
 }
 
 export function finishCurrent(q: SceneQueue): SceneQueue {
+  if (q.current === null) return q;
   return startNext({ ...q, current: null });
 }
 
