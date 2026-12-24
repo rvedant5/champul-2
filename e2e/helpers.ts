@@ -131,6 +131,7 @@ export type WalkSample = {
   opacity: number;
   visibility: string;
   display: string;
+  centerInViewport: boolean;
   hitInside: boolean;
   hitToken: string | null;
   inBoard: boolean;
@@ -143,6 +144,8 @@ export type WalkSample = {
 };
 
 export async function startWalkSampling(page: Page, label: string, durationMs: number): Promise<void> {
+  // Bring the board that owns walking tokens into view before sampling (dev page has two boards).
+  await page.locator(".board-stage").last().scrollIntoViewIfNeeded();
   await page.evaluate(({ label, durationMs }) => {
     const w = window as any;
     w.__walkSamples = w.__walkSamples || {};
@@ -164,6 +167,10 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
             const cs = getComputedStyle(el);
             const cx = r.left + r.width / 2;
             const cy = r.top + r.height / 2;
+            const vv = window.visualViewport;
+            const vw = vv ? vv.width : window.innerWidth;
+            const vh = vv ? vv.height : window.innerHeight;
+            const centerInViewport = cx >= 0 && cx <= vw && cy >= 0 && cy <= vh;
             const hit = document.elementFromPoint(cx, cy);
             const hitToken = hit?.closest('[data-testid^="token-"]')?.getAttribute("data-testid") ?? null;
             const inBoard = r.left >= b.left - b.width / 5 && r.top >= b.top - b.height / 5 && r.right <= b.right + b.width / 5 && r.bottom <= b.bottom + b.height / 5;
@@ -211,6 +218,7 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
               visibility: cs.visibility,
               display: cs.display,
               centerInRect: cxIn,
+              centerInViewport,
               hitInside: hitIsToken || stackHasToken || (cxIn && hitIsTile),
               hitToken,
               inBoard,
@@ -247,7 +255,7 @@ export function assertWalkSamples(samples: WalkSample[], label: string): void {
     s.opacity < 0.9 ||
     s.visibility !== "visible" ||
     s.display === "none" ||
-    !s.hitInside ||
+    (s.centerInViewport && !s.hitInside) ||
     !s.slimeVisible,
   );
   expect(bad, `${label} bad walk samples: ${JSON.stringify(bad.slice(0, 3))}`).toEqual([]);

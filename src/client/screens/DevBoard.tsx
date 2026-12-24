@@ -221,7 +221,11 @@ export function DevBoard() {
   return (
     <>
       <div className="dev-page">
-        <div className="panel dev-controls">
+        <div className="dev-board-wrap dev-primary-board">
+          <Board state={state} viewSeat={viewSeat} />
+        </div>
+        <div className="dev-rest">
+          <div className="panel dev-controls">
           <div className="card-title">Board dev</div>
           <div className="muted">Temporary developer tool, remove before release (M12).</div>
           <div className="dev-row">
@@ -249,18 +253,16 @@ export function DevBoard() {
             ))}
           </div>
           <div className="muted">FPS (last ~5s): avg {fps.avg.toFixed(0)} / min {fps.min.toFixed(0)}</div>
-        </div>
-        <div className="dev-board-wrap">
-          <Board state={state} viewSeat={viewSeat} />
+          </div>
         </div>
         {killActive ? (
-          <div className="dev-board-wrap">
+          <div className="dev-board-wrap dev-demo-board">
             <div className="muted" style={{ marginBottom: 6 }}>Kill scene demo board</div>
             <Board state={killDemo.state} viewSeat={viewSeat} events={killDemo.events} snap={killDemo.snap}
               sceneIds={killSceneIds} onMotionControls={setKillMotion} onJobFinished={kill.onWalkFinished} />
           </div>
         ) : (
-          <div className="dev-board-wrap">
+          <div className="dev-board-wrap dev-demo-board">
             <div className="muted" style={{ marginBottom: 6 }}>Walk demo board</div>
             <Board state={demo.state} viewSeat={viewSeat} events={demo.events} snap={demo.snap} />
           </div>
