@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 export { HOME_SOURCE, clickSourceThenDestIfNeeded, ownSeat, rollAndMoveOwnHome, rollAndMoveSelectedToken, rollAndMoveToken } from "./roll";
 export { assertWalkSamples, readWalkSamples, startWalkSampling, type WalkSample } from "./walk";
@@ -126,6 +126,8 @@ interface TurnSnapshot {
   optional: string[];
   core: string;
   signature: string;
+  uiSig: string;
+  logSig: string;
 }
 
 async function readTurnSnapshot(page: Page): Promise<TurnSnapshot> {
@@ -159,16 +161,31 @@ async function readTurnSnapshot(page: Page): Promise<TurnSnapshot> {
     const bannerText = banner?.textContent ?? "";
     const rollState = roll === null ? "no-roll" : `${roll.disabled ? "off" : "on"}:${roll.textContent ?? ""}`;
     const core = [bannerClass, bannerText, rollState, chips.join(","), tokens.join("|")].join(";");
-    const signature = [
+    const logSig = Array.from(document.querySelectorAll('[data-testid="log-line"]'))
+      .map((el) => el.textContent ?? "")
+      .join("\n");
+    const uiSig = [
       core,
       selectable.join(","),
       destinations.join(","),
       keepApart ? "apart" : "",
       captureChoice ? "capture" : "",
       optional.join(","),
-      killScene ? "kill" : "",
     ].join(";");
-    return { myTurn, rollEnabled, keepApart, captureChoice, selectable, destinations, optional, core, signature };
+    const signature = [uiSig, killScene ? "kill" : ""].join(";");
+    return {
+      myTurn,
+      rollEnabled,
+      keepApart,
+      captureChoice,
+      selectable,
+      destinations,
+      optional,
+      core,
+      signature,
+      uiSig,
+      logSig,
+    };
   });
 }
 
@@ -180,53 +197,71 @@ async function skipKillScene(page: Page): Promise<void> {
   }
 }
 
+async function clickOrSkip(page: Page, target: Locator): Promise<boolean> {
+  try {
+    await target.click({ timeout: 4000 });
+    return true;
+  } catch (err) {
+    if (!/Timeout/i.test(String(err))) throw err;
+    // A kill cutscene can mount while a click waits for actionability, or the state can move on.
+    // Dismiss any cutscene and let the caller re-read the board instead of retrying a stale target.
+    await skipKillScene(page);
+    return false;
+  }
+}
+
 export async function takeTurn(page: Page): Promise<void> {
   const banner = page.getByTestId("turn-banner");
   await expect(banner).toHaveClass(/yours/, { timeout: 15000 });
-  let actions = 0;
-  while (actions < 60) {
+  for (let attempts = 0; attempts < 80; attempts += 1) {
     await skipKillScene(page);
     const state = await readTurnSnapshot(page);
     if (!state.myTurn) return;
 
+    let target: Locator | null = null;
+    let effect: "server" | "decline" | "local" = "server";
     if (state.captureChoice) {
-      const beforeCore = state.core;
-      await page.locator(".capture-choice").first().click();
-      actions += 1;
-      await expect.poll(async () => (await readTurnSnapshot(page)).core, {
-        timeout: 15000,
-        message: "waiting for the capture move to land",
-      }).not.toBe(beforeCore);
-      continue;
-    }
-
-    let action: (() => Promise<void>) | null = null;
-    if (state.keepApart) {
-      action = async () => { await page.getByRole("button", { name: "Keep apart" }).click(); };
+      target = page.locator(".capture-choice").first();
+    } else if (state.keepApart) {
+      target = page.getByRole("button", { name: "Keep apart" });
+      effect = "decline";
     } else if (state.rollEnabled) {
-      action = async () => { await page.getByTestId("roll-button").click(); };
+      target = page.getByTestId("roll-button");
     } else if (state.destinations.length > 0) {
-      action = async () => {
-        await page.locator(".board-tile.dest-move, .board-tile.dest-capture, .board-tile.dest-goal, .board-tile.dest-choice").first().click();
-      };
+      target = page.locator(".board-tile.dest-move, .board-tile.dest-capture, .board-tile.dest-goal, .board-tile.dest-choice").first();
     } else if (state.selectable.length > 0) {
-      action = async () => { await page.locator(".board-tile.selectable").first().click(); };
+      target = page.locator(".board-tile.selectable").first();
+      effect = "local";
     } else if (state.optional.length > 0) {
-      action = async () => { await page.locator(".action-buttons .quiet-row button").first().click(); };
+      target = page.locator(".action-buttons .quiet-row button").first();
     }
-    if (action === null) {
+    if (target === null) {
       throw new Error(
         `takeTurn: no action (roll=${state.rollEnabled}, selectable=${state.selectable.length}, destinations=${state.destinations.length})`,
       );
     }
-    await action();
-    actions += 1;
-    await expect.poll(async () => (await readTurnSnapshot(page)).signature, {
-      timeout: 15000,
-      message: "waiting for the turn action to land",
-    }).not.toBe(state.signature);
+
+    const clicked = await clickOrSkip(page, target);
+    if (!clicked) continue;
+
+    if (effect === "local") {
+      await expect.poll(async () => {
+        const next = await readTurnSnapshot(page);
+        return !next.myTurn || next.uiSig !== state.uiSig;
+      }, { timeout: 15000, message: "waiting for the selection to land" }).toBe(true);
+    } else if (effect === "decline") {
+      await expect.poll(async () => {
+        const next = await readTurnSnapshot(page);
+        return !next.myTurn || !next.keepApart || next.logSig !== state.logSig;
+      }, { timeout: 15000, message: "waiting for the merge decision to land" }).toBe(true);
+    } else {
+      await expect.poll(async () => {
+        const next = await readTurnSnapshot(page);
+        return !next.myTurn || next.logSig !== state.logSig;
+      }, { timeout: 15000, message: "waiting for the action to land" }).toBe(true);
+    }
   }
-  throw new Error("takeTurn: turn did not end within 60 actions");
+  throw new Error("takeTurn: turn did not end within 80 action attempts");
 }
 
 export async function actorPage(pages: Page[]): Promise<Page> {

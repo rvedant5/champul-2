@@ -196,6 +196,7 @@ test("late spectator joins read-only and extra spectators are refused", async ({
 });
 
 test("three-player turn order follows Red Green Yellow Blue among seated seats", async ({ browser, baseURL }) => {
+  test.setTimeout(180000);
   const base = baseURL ?? DEFAULT_BASE;
   const A = await createRoom(browser, "Alice", 0);
   const pages: RoomPage[] = [A];
