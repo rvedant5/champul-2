@@ -145,7 +145,7 @@ export function createAudioEngine(deps: AudioEngineDeps): AudioEngine {
         }
         tail.connect(gain);
         gain.connect(gainNode);
-        nodes.push(gain);
+        nodes.push(source, gain);
         source.start(startAt);
         source.stop(stopAt);
         sources.push(source);
@@ -238,6 +238,7 @@ export function createAudioEngine(deps: AudioEngineDeps): AudioEngine {
     },
     isMuted() { return muted; },
     unlock() {
+      if (muted) return;
       const context = ensureContext();
       if (context) resume(context);
     },

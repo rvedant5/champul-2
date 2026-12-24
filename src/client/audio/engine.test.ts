@@ -22,9 +22,9 @@ class FakeSource extends FakeNode {
   buffer: unknown = null;
   onended: (() => void) | null = null;
   started = false;
-  stopped = false;
+  forceStopped = false;
   start() { this.started = true; }
-  stop() { this.stopped = true; }
+  stop(when?: number) { if (when === undefined) this.forceStopped = true; }
 }
 
 class FakeAudioContext {
@@ -78,7 +78,7 @@ describe("createAudioEngine", () => {
     const ctx = FakeAudioContext.instances[0];
     const sources = ctx.nodes.filter((n) => n instanceof FakeSource) as FakeSource[];
     expect(sources).toHaveLength(MAX_VOICES + 3);
-    expect(sources.filter((s) => s.stopped)).toHaveLength(3);
+    expect(sources.filter((s) => s.forceStopped)).toHaveLength(3);
     expect(sources.filter((s) => s.disconnections > 0)).toHaveLength(3);
     engine.dispose();
   });
