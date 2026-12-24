@@ -145,7 +145,7 @@ export function KillScene({ scene, onSkip, timeScale = 1 }: Props) {
               </div>
             </div>
             {victims.map((victim, index) => (
-              <div key={victim.seat} className="kill-figure kill-figure-victim" data-testid={index === 0 ? "kill-victim" : undefined}>
+              <div key={victim.seat} ref={index === 0 ? victimRef : undefined} className="kill-figure kill-figure-victim" data-testid={index === 0 ? "kill-victim" : undefined}>
                 <Slime
                   color={victim.color}
                   anim="die"
