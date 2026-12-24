@@ -1,5 +1,5 @@
 ﻿// Temporary developer tool, remove before release (M12).
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameEvent } from "../../shared/engine/events";
 import type { EventBatch, PublicState } from "../../shared/room/protocol";
 import type { Seat, Token } from "../../shared/types";
@@ -152,11 +152,11 @@ export function DevBoard() {
   const base = buildDevBoardState();
   const state = lobby ? previewState({ ...base, phase: "lobby" }) : base;
 
+  const [killActive, setKillActive] = useState(false);
   const [killDemo, setKillDemo] = useState<{ state: PublicState; events: EventBatch | null; snap: boolean }>({ state: demoState(killBaseTokens()), events: null, snap: true });
   const [pendingKill, setPendingKill] = useState<{ state: PublicState; events: GameEvent[]; seq: number } | null>(null);
-  const [killControls, setKillControls] = useState<MotionControls | null>(null);
   const killMotionRef = useRef<MotionControls | null>(null);
-  killMotionRef.current = killControls;
+  const setKillMotion = useCallback((controls: MotionControls) => { killMotionRef.current = controls; }, []);
   const killSeqRef = useRef(1);
   const killNet: ClientNet = { ...initialNet, events: killDemo.events, snap: killDemo.snap };
   const kill = useKillScenes(killNet, killDemo.state, killMotionRef);
@@ -173,7 +173,7 @@ export function DevBoard() {
   };
 
   const startKill = (events: GameEvent[], tokens: Token[]) => {
-    setKillControls(null);
+    setKillActive(true);
     setKillDemo({ state: demoState(killBaseTokens()), events: null, snap: true });
     setPendingKill({ state: demoState(tokens), events, seq: killSeqRef.current++ });
   };
@@ -253,15 +253,18 @@ export function DevBoard() {
         <div className="dev-board-wrap">
           <Board state={state} viewSeat={viewSeat} />
         </div>
-        <div className="dev-board-wrap">
-          <div className="muted" style={{ marginBottom: 6 }}>Walk demo board</div>
-          <Board state={demo.state} viewSeat={viewSeat} events={demo.events} snap={demo.snap} />
-        </div>
-        <div className="dev-board-wrap">
-          <div className="muted" style={{ marginBottom: 6 }}>Kill scene demo board</div>
-          <Board state={killDemo.state} viewSeat={viewSeat} events={killDemo.events} snap={killDemo.snap}
-            sceneIds={killSceneIds} onMotionControls={setKillControls} onJobFinished={kill.onWalkFinished} />
-        </div>
+        {killActive ? (
+          <div className="dev-board-wrap">
+            <div className="muted" style={{ marginBottom: 6 }}>Kill scene demo board</div>
+            <Board state={killDemo.state} viewSeat={viewSeat} events={killDemo.events} snap={killDemo.snap}
+              sceneIds={killSceneIds} onMotionControls={setKillMotion} onJobFinished={kill.onWalkFinished} />
+          </div>
+        ) : (
+          <div className="dev-board-wrap">
+            <div className="muted" style={{ marginBottom: 6 }}>Walk demo board</div>
+            <Board state={demo.state} viewSeat={viewSeat} events={demo.events} snap={demo.snap} />
+          </div>
+        )}
       </div>
       <KillToast toasts={kill.toasts} onDismiss={kill.dismissToast} />
       {kill.current ? <KillScene scene={kill.current} onSkip={kill.skip} /> : null}
