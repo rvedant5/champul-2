@@ -2,6 +2,7 @@ import type { PublicState, Viewer } from "../../shared/room/protocol";
 import type { Seat } from "../../shared/types";
 import type { ConnState, NetEmoji } from "../net/reducer";
 import { EmojiBar } from "../ui/EmojiBar";
+import { MuteButton } from "../ui/MuteButton";
 import { PlayerStrip } from "../ui/PlayerStrip";
 import { canStart, startHint } from "./lobby";
 
@@ -29,7 +30,10 @@ export function Lobby({ state, you, emojis, copied, showLink, onCopy, onStart, o
     <div className="panel lobby-card">
       <div className="lobby-head">
         <div className="room-code"><span>Room</span><strong>{state.code}</strong></div>
-        <button className="btn" data-testid="copy-invite" onClick={onCopy}>{copied ? "Copied" : "Copy invite link"}</button>
+        <div className="lobby-head-actions">
+          <button className="btn" data-testid="copy-invite" onClick={onCopy}>{copied ? "Copied" : "Copy invite link"}</button>
+          <MuteButton />
+        </div>
       </div>
       {showLink ? <span className="copy-link">{invite}</span> : null}
       <PlayerStrip state={state} you={you} emojis={emojis} onRemove={onRemove} />

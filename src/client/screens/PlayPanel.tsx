@@ -8,6 +8,7 @@ import { CaptureChooser } from "../ui/CaptureChooser";
 import { DicePanel } from "../ui/DicePanel";
 import { EmojiBar } from "../ui/EmojiBar";
 import { GameLog } from "../ui/GameLog";
+import { MuteButton } from "../ui/MuteButton";
 import { PlayerStrip } from "../ui/PlayerStrip";
 import { Podium } from "../ui/Podium";
 import { RemovePrompt } from "../ui/RemovePrompt";
@@ -80,7 +81,10 @@ export function PlayPanel(props: Props) {
           <div className="status-line">
             <span className="badge" data-testid="connection-pill">{conn === "open" ? "connected" : conn}</span>
           </div>
-          {!finished ? <button className="btn" data-testid="leave-room" onClick={props.onAskLeave}>Leave</button> : null}
+          <div className="dock-actions">
+            <MuteButton />
+            {!finished ? <button className="btn" data-testid="leave-room" onClick={props.onAskLeave}>Leave</button> : null}
+          </div>
           {!finished && confirmLeave ? (
             <div className="inpage-confirm" role="dialog" aria-label="Leave room?">
               <p>Leave this room?</p>

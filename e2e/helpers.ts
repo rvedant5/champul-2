@@ -176,7 +176,6 @@ export async function startWalkSampling(page: Page, label: string, durationMs: n
             // Slime sprite diagnostics: catch an off-sheet frame or an unloaded/paint-starved sheet.
             const slime = el.querySelector(".slime") as HTMLElement | null;
             const strip = slime?.querySelector(".slime-strip") as HTMLElement | null;
-            const probe = slime?.querySelector("img.slime-probe") as HTMLImageElement | null;
             const slimeCs = slime ? getComputedStyle(slime) : null;
             const stripCs = strip ? getComputedStyle(strip) : null;
             const spriteBg = stripCs ? stripCs.backgroundImage : "none";
@@ -259,6 +258,10 @@ export async function dismissErrors(page: Page): Promise<void> {
 }
 
 export async function attachConsoleErrors(page: Page): Promise<string[]> {
+  // E2E must not depend on sound: start every test page muted.
+  await page.addInitScript(() => {
+    try { window.localStorage.setItem("champul2:muted", "1"); } catch { /* e2e init best effort */ }
+  });
   const errs: string[] = [];
   page.on("pageerror", (err) => errs.push(String(err)));
   page.on("console", (msg) => { if (msg.type() === "error") errs.push(msg.text()); });

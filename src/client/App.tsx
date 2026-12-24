@@ -14,6 +14,7 @@ import { Lobby, RoomDock } from "./screens/Lobby";
 import { PlayPanel } from "./screens/PlayPanel";
 import { DevBoard } from "./screens/DevBoard";
 import { useEmojiBubbles } from "./screens/useEmojiBubbles";
+import { useGameSounds } from "./audio/useGameSounds";
 import { Board } from "./board/Board";
 import { previewState } from "./board/lobbyPreview";
 import { usePlaySelection } from "./game/usePlaySelection";
@@ -38,6 +39,7 @@ export function App() {
   const [lastEmojiAt, setLastEmojiAt] = useState<number | null>(null);
   const [pulsePair, setPulsePair] = useState<string[] | null>(null);
   const { net, join, send, leave, dismissError } = useRoomSocket(window.localStorage);
+  useGameSounds(net, net.server?.you.seat ?? null);
   const emojis = useEmojiBubbles(net);
   const autoJoinRef = useRef<string | null>(null);
 

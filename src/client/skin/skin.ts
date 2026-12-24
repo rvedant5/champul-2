@@ -1,4 +1,5 @@
 ﻿import type { Seat } from "../../shared/types";
+import type { SoundId } from "../audio/sounds";
 
 export type HexColor = `#${string}`;
 
@@ -40,7 +41,8 @@ export interface Skin {
   emojis: string[];
   cowries: { up: string; down: string } | null;
   killScene?: { name: string };
-  sounds?: { name: string };
+  /** Optional file URL per sound; unset sounds use synthesized recipes. */
+  sounds?: Partial<Record<SoundId, string>>;
 }
 
 export const defaultSkin: Skin = {
