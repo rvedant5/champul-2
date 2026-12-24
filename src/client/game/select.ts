@@ -1,8 +1,13 @@
 ﻿import type { LegalMove } from "../../shared/engine/moves";
-import type { LegalView, PublicState } from "../../shared/room/protocol";
+import type { LegalView, PublicState, Viewer } from "../../shared/room/protocol";
 import type { Coord, Seat } from "../../shared/types";
 
 const sameCoord = (a: Coord, b: Coord): boolean => a[0] === b[0] && a[1] === b[1];
+
+/** Spectators watch only: the Roll control is never rendered for them. */
+export function rollButtonVisible(role: Viewer["role"]): boolean {
+  return role !== "spectator";
+}
 
 export function rollDisabled(state: PublicState, youSeat: Seat | null): boolean {
   if (state.phase !== "playing") return true;

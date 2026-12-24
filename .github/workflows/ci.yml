@@ -79,7 +79,18 @@ jobs:
         timeout-minutes: 10
         env:
           E2E_BASE_URL: https://champul2.champul.workers.dev
+          E2E_REPORT_DIR: playwright-report/fast
+          E2E_OUTPUT_DIR: test-results/fast
         run: npm run e2e
+
+      - name: E2E slow (real browser)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        timeout-minutes: 12
+        env:
+          E2E_BASE_URL: https://champul2.champul.workers.dev
+          E2E_REPORT_DIR: playwright-report/slow
+          E2E_OUTPUT_DIR: test-results/slow
+        run: npm run e2e:slow
 
       - name: Upload Playwright report
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'

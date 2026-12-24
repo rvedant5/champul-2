@@ -32,6 +32,7 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
           return (
             <div
               key={card.seat}
+              data-testid={`seat-card-${card.seat}`}
               className={[
                 "player-card",
                 card.empty ? "empty" : "",
@@ -55,8 +56,8 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
                   <Slime color={card.colorKey} anim="idle" scale={1} label={`${card.name} slime`} />
                   <span className="player-name">{card.name}{card.isYou ? " (you)" : ""}</span>
                   <span className="badges">
-                    {card.isHost ? <span className="mini-badge">HOST</span> : null}
-                    {card.away ? <span className="mini-badge away">AWAY</span> : null}
+                    {card.isHost ? <span className="mini-badge" data-testid="host-badge">HOST</span> : null}
+                    {card.away ? <span className="mini-badge away" data-testid="away-badge">AWAY</span> : null}
                     {card.place !== null ? <span className="mini-badge">{PLACES[card.place - 1] ?? card.place}</span> : null}
                     {state.phase !== "lobby" && !card.removed ? <span className="mini-badge">home {home}/4</span> : null}
                     {card.removed ? <span className="mini-badge removed">REMOVED</span> : null}
@@ -70,7 +71,7 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
           );
         })}
       </div>
-      <div className="spectator-line">Watching: {state.spectators.map((spectator) => spectator.name).join(", ") || "nobody"}</div>
+      <div className="spectator-line" data-testid="spectator-list">Watching: {state.spectators.map((spectator) => spectator.name).join(", ") || "nobody"}</div>
     </div>
   );
 }

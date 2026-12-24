@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { attachConsoleErrors, createRoom, confirmSeat, waitForLobby } from "./helpers";
+import { attachConsoleErrors, createRoomOnPage, confirmSeat, waitForLobby } from "./helpers";
 
 test("room alone stays in lobby and survives reload (FIX1)", async ({ page }) => {
   const errs = await attachConsoleErrors(page);
-  await createRoom(page, "Host");
+  await createRoomOnPage(page, "Host");
   await confirmSeat(page, "any");
   await waitForLobby(page);
 

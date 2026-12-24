@@ -281,7 +281,7 @@ export function App() {
     );
   } else if (screen === "ended") {
     panel = (
-      <PlaceholderCard title="Game ended" action={<><button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create a new room</button><button className="btn" onClick={() => navigate("/")}>Home</button></>}>
+      <PlaceholderCard title="Game ended" testId="ended-screen" action={<><button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create a new room</button><button className="btn" onClick={() => navigate("/")}>Home</button></>}>
         <p>{net.ended ?? "This game has ended. Create a new room."}</p>
       </PlaceholderCard>
     );

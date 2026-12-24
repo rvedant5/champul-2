@@ -5,7 +5,7 @@ import { addPlayer, createGame, startGame } from "../engine/game";
 import type { Game, Roll, Seat, Token } from "../types";
 import type { Member, RoomState } from "./model";
 import { createRoomState } from "./model";
-import { projectState } from "./projection";
+import { dueRemoveSeats, projectState } from "./projection";
 
 const NOW = 1_000_000;
 
@@ -218,6 +218,36 @@ describe("projectState", () => {
       ),
     };
     expect(project(waiting, "s-red").state.removePrompt).toBeNull();
+  });
+
+  it("reports every seat due for the remove prompt independently of the viewer", () => {
+    const room = standardRoom();
+    const awayAt = NOW - CONFIG.REMOVE_PROMPT_AFTER_MS;
+    const withAway: RoomState = {
+      ...room,
+      members: room.members.map((entry) =>
+        entry.session === "s-green" ? { ...entry, connected: false, awayAt } : entry,
+      ),
+    };
+
+    expect(dueRemoveSeats(withAway, NOW)).toEqual([3]);
+    expect(dueRemoveSeats(withAway, NOW - 1)).toEqual([]);
+
+    const bothAway: RoomState = {
+      ...withAway,
+      members: withAway.members.map((entry) =>
+        entry.session === "s-red" ? { ...entry, connected: false, awayAt: awayAt - 1000 } : entry,
+      ),
+    };
+    expect(dueRemoveSeats(bothAway, NOW)).toEqual([0, 3]);
+
+    const waiting: RoomState = {
+      ...withAway,
+      members: withAway.members.map((entry) =>
+        entry.session === "s-green" ? { ...entry, waitUntil: NOW - 1000 } : entry,
+      ),
+    };
+    expect(dueRemoveSeats(waiting, NOW)).toEqual([]);
   });
 
   it("drops tokens of removed seats and empty seats", () => {

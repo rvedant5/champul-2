@@ -26,7 +26,7 @@ export function Podium({ state, you, copied, showLink, confirmLeave, onSend, onC
   const rows = podiumRows(state);
   const invite = `${window.location.origin}/r/${state.code}`;
   return (
-    <div className="podium" aria-label="Game over">
+    <div className="podium" data-testid="podium" aria-label="Game over">
       <h2 className="card-title">Game over</h2>
       <div className="podium-list">
         {rows.map((row) => (
@@ -42,7 +42,7 @@ export function Podium({ state, you, copied, showLink, confirmLeave, onSend, onC
       </div>
       <div className="lobby-actions">
         {you.isHost ? (
-          <button className="btn primary" onClick={() => onSend({ type: "rematch" })}>Rematch</button>
+          <button className="btn primary" data-testid="rematch-button" onClick={() => onSend({ type: "rematch" })}>Rematch</button>
         ) : (
           <p className="muted">Waiting for the host to start a rematch...</p>
         )}

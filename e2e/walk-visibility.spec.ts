@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { attachConsoleErrors, assertWalkSamples, clickSourceThenDestIfNeeded, createRoom, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage, startWalkSampling, readWalkSamples, HOME_SOURCE } from "./helpers";
+import { attachConsoleErrors, assertWalkSamples, clickSourceThenDestIfNeeded, createRoomOnPage, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage, startWalkSampling, readWalkSamples, HOME_SOURCE } from "./helpers";
 
 test("walking slime stays visible for actor and observer", async ({ browser, baseURL }, testInfo) => {
   test.slow();
@@ -90,7 +90,7 @@ test("walking slime stays visible for actor and observer", async ({ browser, bas
   }
 
   try {
-    const code = await createRoom(pageA, "Host");
+    const code = await createRoomOnPage(pageA, "Host");
     await confirmSeat(pageA, 0);
     await waitForLobby(pageA);
     await joinRoom(pageB, base, code, "Guest", 1);

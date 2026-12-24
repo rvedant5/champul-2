@@ -1,5 +1,5 @@
 import { test, expect, type Browser } from "@playwright/test";
-import { attachConsoleErrors, createRoom, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage } from "./helpers";
+import { attachConsoleErrors, createRoomOnPage, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage } from "./helpers";
 
 test("two players can create, join, start, roll and move", async ({ browser, baseURL }) => {
   test.slow();
@@ -12,7 +12,7 @@ test("two players can create, join, start, roll and move", async ({ browser, bas
   const errsB = await attachConsoleErrors(pageB);
 
   try {
-    const code = await createRoom(pageA, "Host");
+    const code = await createRoomOnPage(pageA, "Host");
     await confirmSeat(pageA, 0);
     await waitForLobby(pageA);
 

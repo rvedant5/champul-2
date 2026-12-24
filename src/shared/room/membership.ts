@@ -226,6 +226,12 @@ export function sweep(room: RoomState, now: number): SweepResult {
   let game = synced.game;
   let members = synced.members;
   const removedSeats: Seat[] = [];
+  const anyonePresent = synced.members.some((member) => isPresent(member, now));
+
+  if (!anyonePresent) {
+    // Keep the lobby intact for the room grace period so a returning player can reclaim a seat.
+    return { room: synced, changed: synced !== room, removedSeats };
+  }
 
   for (const member of synced.members) {
     if (member.role !== "player" || member.seat === null) continue;

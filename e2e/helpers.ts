@@ -1,18 +1,14 @@
-import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-export const HOME_SOURCE: Record<number, [number, number]> = {
-  0: [0, 2],
-  1: [2, 4],
-  2: [4, 2],
-  3: [2, 0],
-};
+export { HOME_SOURCE, clickSourceThenDestIfNeeded, ownSeat, rollAndMoveOwnHome, rollAndMoveSelectedToken, rollAndMoveToken } from "./roll";
+export { assertWalkSamples, readWalkSamples, startWalkSampling, type WalkSample } from "./walk";
 
 export async function gotoHome(page: Page): Promise<void> {
   await page.goto("/");
   await expect(page.getByTestId("create-room")).toBeVisible();
 }
 
-export async function createRoom(page: Page, name: string): Promise<string> {
+export async function createRoomOnPage(page: Page, name: string): Promise<string> {
   await gotoHome(page);
   await page.getByTestId("name-input").fill(name);
   await page.getByTestId("create-room").click();
@@ -50,6 +46,189 @@ export async function waitForPlay(page: Page): Promise<void> {
   await expect(page.getByTestId("roll-button")).toBeVisible({ timeout: 15000 });
 }
 
+export interface RoomPage {
+  context: BrowserContext;
+  page: Page;
+  errors: string[];
+}
+
+export interface CreatedRoom extends RoomPage {
+  code: string;
+}
+
+export async function createRoom(
+  browser: Browser,
+  name = "Host",
+  seat: number | "any" = "any",
+): Promise<CreatedRoom> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await attachConsoleErrors(page);
+  const code = await createRoomOnPage(page, name);
+  await confirmSeat(page, seat);
+  await waitForLobby(page);
+  return { context, page, code, errors };
+}
+
+export async function joinByLink(
+  browser: Browser,
+  url: string,
+  seat: number | "spectate" | "any",
+  name?: string,
+): Promise<RoomPage> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await attachConsoleErrors(page);
+  await page.goto(url);
+  await expect(page.getByTestId("seat-any")).toBeVisible({ timeout: 15000 });
+  if (name !== undefined) await page.getByTestId("name-input").fill(name);
+  const id = seat === "any" ? "seat-any" : seat === "spectate" ? "spectate" : `seat-${seat}`;
+  await page.getByTestId(id).click();
+  return { context, page, errors };
+}
+
+export async function leaveTemporarily(page: Page): Promise<void> {
+  await page.goto("about:blank");
+}
+
+export async function comeBack(page: Page): Promise<void> {
+  await page.goBack();
+}
+
+const cleanSeatName = (value: string): string => value.replace(/\s*\(you\)\s*$/, "").trim();
+
+export async function currentTurnSeat(page: Page): Promise<number> {
+  const read = async (): Promise<number> => {
+    const banner = page.getByTestId("turn-banner");
+    if (!(await banner.isVisible())) return -1;
+    const turnName = cleanSeatName(await banner.locator(".turn-name").innerText());
+    if (turnName.length === 0) return -1;
+    for (let seat = 0; seat < 4; seat += 1) {
+      const nameEl = page.getByTestId(`seat-card-${seat}`).locator(".player-name");
+      if (!(await nameEl.isVisible())) continue;
+      if (cleanSeatName(await nameEl.innerText()) === turnName) return seat;
+    }
+    return -1;
+  };
+  await expect.poll(read, { timeout: 15000, message: "turn banner matches a seat card" }).not.toBe(-1);
+  const seat = await read();
+  if (seat < 0) throw new Error("current turn seat not found");
+  return seat;
+}
+
+interface TurnSnapshot {
+  myTurn: boolean;
+  rollEnabled: boolean;
+  keepApart: boolean;
+  captureChoice: boolean;
+  selectable: string[];
+  destinations: string[];
+  optional: string[];
+  core: string;
+  signature: string;
+}
+
+async function readTurnSnapshot(page: Page): Promise<TurnSnapshot> {
+  return page.evaluate(() => {
+    const banner = document.querySelector('[data-testid="turn-banner"]');
+    const myTurn = banner !== null && banner.classList.contains("yours");
+    const roll = document.querySelector('[data-testid="roll-button"]') as HTMLButtonElement | null;
+    const rollEnabled = roll !== null && !roll.disabled;
+    const chips = Array.from(document.querySelectorAll('[data-testid^="bank-chip-"]')).map((el) => {
+      const chip = el as HTMLButtonElement;
+      return `${el.getAttribute("data-testid")}:${chip.disabled ? "d" : "o"}:${el.className}`;
+    });
+    const selectable = Array.from(document.querySelectorAll(".board-tile.selectable")).map(
+      (el) => el.getAttribute("data-testid") ?? "",
+    );
+    const destinations = Array.from(
+      document.querySelectorAll(".board-tile.dest-move, .board-tile.dest-capture, .board-tile.dest-goal, .board-tile.dest-choice"),
+    ).map((el) => `${el.getAttribute("data-testid")}:${el.className}`);
+    const keepApart = Array.from(document.querySelectorAll("button")).some(
+      (button) => button.textContent?.trim() === "Keep apart",
+    );
+    const captureChoice = document.querySelectorAll(".capture-choice").length > 0;
+    const optional = Array.from(document.querySelectorAll(".action-buttons .quiet-row button")).map(
+      (button) => button.textContent?.trim() ?? "",
+    );
+    const tokens = Array.from(document.querySelectorAll('[data-testid^="token-"]')).map(
+      (el) => `${el.getAttribute("data-testid")}@${el.getAttribute("data-source-row")},${el.getAttribute("data-source-col")}`,
+    );
+    const killScene = document.querySelector('[data-testid="kill-scene"]') !== null;
+    const bannerClass = banner?.className ?? "";
+    const bannerText = banner?.textContent ?? "";
+    const rollState = roll === null ? "no-roll" : `${roll.disabled ? "off" : "on"}:${roll.textContent ?? ""}`;
+    const core = [bannerClass, bannerText, rollState, chips.join(","), tokens.join("|")].join(";");
+    const signature = [
+      core,
+      selectable.join(","),
+      destinations.join(","),
+      keepApart ? "apart" : "",
+      captureChoice ? "capture" : "",
+      optional.join(","),
+      killScene ? "kill" : "",
+    ].join(";");
+    return { myTurn, rollEnabled, keepApart, captureChoice, selectable, destinations, optional, core, signature };
+  });
+}
+
+async function skipKillScene(page: Page): Promise<void> {
+  const kill = page.getByTestId("kill-scene");
+  if (await kill.isVisible()) {
+    await kill.click({ timeout: 5000 });
+    await expect(kill).toBeHidden({ timeout: 5000 });
+  }
+}
+
+export async function takeTurn(page: Page): Promise<void> {
+  const banner = page.getByTestId("turn-banner");
+  await expect(banner).toHaveClass(/yours/, { timeout: 15000 });
+  let actions = 0;
+  while (actions < 60) {
+    await skipKillScene(page);
+    const state = await readTurnSnapshot(page);
+    if (!state.myTurn) return;
+
+    if (state.captureChoice) {
+      const beforeCore = state.core;
+      await page.locator(".capture-choice").first().click();
+      actions += 1;
+      await expect.poll(async () => (await readTurnSnapshot(page)).core, {
+        timeout: 15000,
+        message: "waiting for the capture move to land",
+      }).not.toBe(beforeCore);
+      continue;
+    }
+
+    let action: (() => Promise<void>) | null = null;
+    if (state.keepApart) {
+      action = async () => { await page.getByRole("button", { name: "Keep apart" }).click(); };
+    } else if (state.rollEnabled) {
+      action = async () => { await page.getByTestId("roll-button").click(); };
+    } else if (state.destinations.length > 0) {
+      action = async () => {
+        await page.locator(".board-tile.dest-move, .board-tile.dest-capture, .board-tile.dest-goal, .board-tile.dest-choice").first().click();
+      };
+    } else if (state.selectable.length > 0) {
+      action = async () => { await page.locator(".board-tile.selectable").first().click(); };
+    } else if (state.optional.length > 0) {
+      action = async () => { await page.locator(".action-buttons .quiet-row button").first().click(); };
+    }
+    if (action === null) {
+      throw new Error(
+        `takeTurn: no action (roll=${state.rollEnabled}, selectable=${state.selectable.length}, destinations=${state.destinations.length})`,
+      );
+    }
+    await action();
+    actions += 1;
+    await expect.poll(async () => (await readTurnSnapshot(page)).signature, {
+      timeout: 15000,
+      message: "waiting for the turn action to land",
+    }).not.toBe(state.signature);
+  }
+  throw new Error("takeTurn: turn did not end within 60 actions");
+}
+
 export async function actorPage(pages: Page[]): Promise<Page> {
   await expect.poll(async () => {
     for (const p of pages) {
@@ -66,203 +245,6 @@ export async function actorPage(pages: Page[]): Promise<Page> {
     if (await btn.isVisible().catch(() => false) && await btn.isEnabled().catch(() => false)) return p;
   }
   throw new Error("actor page not found");
-}
-
-export async function ownSeat(page: Page): Promise<number> {
-  const seat = await page.locator('[data-testid^="token-"].own').first().getAttribute("data-seat");
-  if (seat === null) throw new Error("own seat not found");
-  const n = Number(seat);
-  if (!Number.isInteger(n) || n < 0 || n > 3) throw new Error(`bad own seat ${seat}`);
-  return n;
-}
-
-export async function clickSourceThenDestIfNeeded(page: Page, sourceRow: number, sourceCol: number): Promise<void> {
-  await page.getByTestId(`tile-${sourceRow}-${sourceCol}`).click({ timeout: 10000 });
-  const dest = page.locator(".board-tile.dest-move, .board-tile.dest-capture, .board-tile.dest-goal, .board-tile.dest-choice").first();
-  const appeared = await dest.waitFor({ state: "visible", timeout: 1200 }).then(() => true).catch(() => false);
-  if (appeared) {
-    await dest.click({ timeout: 10000 });
-  }
-}
-
-export async function rollAndMoveOwnHome(page: Page): Promise<{ seat: number; tokenId: string }> {
-  const seat = await ownSeat(page);
-  const home = HOME_SOURCE[seat];
-  const token = page.locator(`[data-testid^="token-"][data-seat="${seat}"]`).first();
-  const tokenId = await token.getAttribute("data-testid");
-  if (!tokenId) throw new Error("own token not found");
-  await expect(page.getByTestId("roll-button")).toBeEnabled({ timeout: 15000 });
-  await page.getByTestId("roll-button").click();
-  await expect(page.locator('[data-testid^="bank-chip-"]').first()).toBeVisible({ timeout: 10000 });
-  await clickSourceThenDestIfNeeded(page, home[0], home[1]);
-  return { seat, tokenId };
-}
-
-export async function rollAndMoveSelectedToken(page: Page, tokenTestId: string): Promise<void> {
-  const token = page.getByTestId(tokenTestId);
-  await expect(token).toBeVisible({ timeout: 10000 });
-  const src = await token.evaluate((el) => ({
-    row: el.getAttribute("data-source-row"),
-    col: el.getAttribute("data-source-col"),
-  }));
-  if (src.row === null || src.col === null) throw new Error("token source coords missing");
-  await expect(page.getByTestId("roll-button")).toBeEnabled({ timeout: 15000 });
-  await page.getByTestId("roll-button").click();
-  await expect(page.locator('[data-testid^="bank-chip-"]').first()).toBeVisible({ timeout: 10000 });
-  await clickSourceThenDestIfNeeded(page, Number(src.row), Number(src.col));
-}
-
-export async function rollAndMoveToken(page: Page, tokenTestId: string): Promise<void> {
-  const roll = page.getByTestId("roll-button");
-  await expect(roll).toBeEnabled({ timeout: 15000 });
-  await roll.click();
-  await expect(page.locator('[data-testid^="bank-chip-"]').first()).toBeVisible({ timeout: 10000 });
-  // click the token's current tile by clicking token center (token sits on tile)
-  await page.getByTestId(tokenTestId).click({ timeout: 10000, force: true });
-}
-
-export type WalkSample = {
-  t: number;
-  page: string;
-  token: string;
-  seat: string | null;
-  rect: { x: number; y: number; width: number; height: number };
-  boardRect: { x: number; y: number; width: number; height: number };
-  opacity: number;
-  visibility: string;
-  display: string;
-  centerInViewport: boolean;
-  hitInside: boolean;
-  hitToken: string | null;
-  inBoard: boolean;
-  slimeVisible: boolean;
-  spriteReady: boolean;
-  spriteFrameInSheet: boolean;
-  spriteBg: string;
-  slimeOpacity: number;
-  slimeRect: { width: number; height: number };
-};
-
-export async function startWalkSampling(page: Page, label: string, durationMs: number): Promise<void> {
-  // Bring the board that owns walking tokens into view before sampling (dev page has two boards).
-  await page.locator(".board-stage").last().scrollIntoViewIfNeeded();
-  await page.evaluate(({ label, durationMs }) => {
-    const w = window as any;
-    w.__walkSamples = w.__walkSamples || {};
-    w.__walkDone = w.__walkDone || {};
-    w.__walkSamples[label] = [];
-    w.__walkDone[label] = false;
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    void (async () => {
-      const start = performance.now();
-      while (performance.now() - start < durationMs) {
-        const walkers = Array.from(document.querySelectorAll('[data-testid^="token-"][data-walking="true"]'));
-        if (walkers.length > 0) {
-          for (const el of walkers) {
-            // Dev board has two boards; measure against the one that owns this walking token.
-            const boardEl = el.closest(".board-frame-wrap") ?? document.querySelector(".board-frame-wrap");
-            if (!boardEl) continue;
-            const b = boardEl.getBoundingClientRect();
-            const r = el.getBoundingClientRect();
-            const cs = getComputedStyle(el);
-            const cx = r.left + r.width / 2;
-            const cy = r.top + r.height / 2;
-            const vv = window.visualViewport;
-            const vw = vv ? vv.width : window.innerWidth;
-            const vh = vv ? vv.height : window.innerHeight;
-            const centerInViewport = cx >= 0 && cx <= vw && cy >= 0 && cy <= vh;
-            const hit = document.elementFromPoint(cx, cy);
-            const hitToken = hit?.closest('[data-testid^="token-"]')?.getAttribute("data-testid") ?? null;
-            const inBoard = r.left >= b.left - b.width / 5 && r.top >= b.top - b.height / 5 && r.right <= b.right + b.width / 5 && r.bottom <= b.bottom + b.height / 5;
-            const tokenId = el.getAttribute("data-testid");
-            const cxIn = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
-            const hitIsToken = hitToken === tokenId;
-            const hitIsTile = !!hit?.closest('[data-testid^="tile-"]');
-            const stack = (document.elementsFromPoint ? document.elementsFromPoint(cx, cy) : [hit]).filter(Boolean) as Element[];
-            const stackHasToken = stack.some((n) => n.closest?.('[data-testid^="token-"]')?.getAttribute("data-testid") === tokenId);
-            // Slime sprite diagnostics: catch an off-sheet frame or an unloaded/paint-starved sheet.
-            const slime = el.querySelector(".slime") as HTMLElement | null;
-            const strip = slime?.querySelector(".slime-strip") as HTMLElement | null;
-            const slimeCs = slime ? getComputedStyle(slime) : null;
-            const stripCs = strip ? getComputedStyle(strip) : null;
-            const spriteBg = stripCs ? stripCs.backgroundImage : "none";
-            const slimeRect = slime ? slime.getBoundingClientRect() : { width: 0, height: 0 };
-            const slimeOpacity = slimeCs ? Number.parseFloat(slimeCs.opacity || "1") : 0;
-            // data-sprite-ready is set by preload/onload; a freshly mounted probe can lag a frame even when sheet is decoded.
-            const spriteReady = !!slime
-              && slime.getAttribute("data-sprite-ready") === "true"
-              && !slime.classList.contains("slime-loading")
-              && spriteBg.startsWith("url(");
-            let spriteFrameInSheet = false;
-            if (strip && stripCs && slimeCs) {
-              try {
-                const startX = Number.parseFloat(slimeCs.getPropertyValue("--slime-start-x"));
-                const shift = Number.parseFloat(slimeCs.getPropertyValue("--slime-shift"));
-                const matrix = new DOMMatrixReadOnly(stripCs.transform);
-                spriteFrameInSheet = Number.isFinite(startX) && Number.isFinite(shift)
-                  && matrix.m41 >= startX + shift - 1 && matrix.m41 <= startX + 1;
-              } catch { /* transform unreadable -> fail the sample */ }
-            }
-            const slimeVisible = spriteReady && spriteFrameInSheet
-              && slimeOpacity >= 0.9
-              && !!slimeCs && slimeCs.visibility === "visible" && slimeCs.display !== "none"
-              && slimeRect.width > 0 && slimeRect.height > 0;
-            w.__walkSamples[label].push({
-              t: Math.round(performance.now() - start),
-              page: label,
-              token: tokenId,
-              seat: el.getAttribute("data-seat"),
-              rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-              boardRect: { x: b.x, y: b.y, width: b.width, height: b.height },
-              opacity: Number.parseFloat(cs.opacity || "1"),
-              visibility: cs.visibility,
-              display: cs.display,
-              centerInRect: cxIn,
-              centerInViewport,
-              hitInside: hitIsToken || stackHasToken || (cxIn && hitIsTile),
-              hitToken,
-              inBoard,
-              slimeVisible,
-              spriteReady,
-              spriteFrameInSheet,
-              spriteBg,
-              slimeOpacity,
-              slimeRect: { width: slimeRect.width, height: slimeRect.height },
-            });
-          }
-        }
-        await sleep(50);
-      }
-      w.__walkDone[label] = true;
-    })();
-  }, { label, durationMs });
-}
-
-export async function readWalkSamples(page: Page, label: string, durationMs: number): Promise<WalkSample[]> {
-  await page.waitForTimeout(durationMs + 150);
-  return await page.evaluate((label) => {
-    const w = window as any;
-    return (w.__walkSamples && w.__walkSamples[label]) ? w.__walkSamples[label] : [];
-  }, label) as WalkSample[];
-}
-
-export function assertWalkSamples(samples: WalkSample[], label: string): void {
-  expect(samples.length, `${label} should have walking samples`).toBeGreaterThanOrEqual(3);
-  const bad = samples.filter((s) =>
-    s.rect.width <= 0 ||
-    s.rect.height <= 0 ||
-    !s.inBoard ||
-    s.opacity < 0.9 ||
-    s.visibility !== "visible" ||
-    s.display === "none" ||
-    (s.centerInViewport && !s.hitInside) ||
-    !s.slimeVisible,
-  );
-  expect(bad, `${label} bad walk samples: ${JSON.stringify(bad.slice(0, 3))}`).toEqual([]);
-}
-
-export async function dismissErrors(page: Page): Promise<void> {
-  // no-op placeholder; keep helper small
 }
 
 export async function attachConsoleErrors(page: Page): Promise<string[]> {

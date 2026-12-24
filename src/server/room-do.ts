@@ -2,7 +2,7 @@ import { createRoomState, type RoomState } from "../shared/room/model";
 import { handleMessage } from "../shared/room/handle";
 import { joinRoom, leaveRoom, shouldEndRoom, sweep } from "../shared/room/membership";
 import { parseFrame } from "../shared/room/parse";
-import { projectState } from "../shared/room/projection";
+import { projectState, dueRemoveSeats } from "../shared/room/projection";
 import type { ServerMessage } from "../shared/room/protocol";
 import { isValidRoomCode } from "../shared/room/util";
 import { parseJoinParams } from "./params";
@@ -20,6 +20,7 @@ const text = (body: string, status: number): Response => new Response(body, { st
 
 export class RoomDO {
   private room: RoomState | null = null;
+  private dueKey = "";
   private readonly sockets = new Map<WebSocket, string>();
   private sweeper: ReturnType<typeof setInterval> | null = null;
   private readonly fill: (buffer: Uint32Array) => void;
@@ -61,6 +62,7 @@ export class RoomDO {
         return new Response(null, { status: 101, webSocket: client });
       }
       this.room = createRoomState(code);
+      this.dueKey = "";
     } else if (params.create) {
       this.send(server, { type: "error", message: "That room code is taken. Try another." });
       this.close(server, 4002, "refused");
@@ -71,7 +73,10 @@ export class RoomDO {
     if (!joined.ok) {
       this.send(server, { type: "error", message: joined.error });
       this.close(server, 4002, "refused");
-      if (params.create) this.room = null;
+      if (params.create) {
+        this.room = null;
+        this.dueKey = "";
+      }
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -157,8 +162,11 @@ export class RoomDO {
     const swept = sweep(this.room, now);
     this.room = swept.room;
 
-    if (swept.changed) {
-      this.dropOrphanSockets();
+    const dueKey = dueRemoveSeats(this.room, now).join(",");
+    const promptChanged = dueKey !== this.dueKey;
+    this.dueKey = dueKey;
+    if (swept.changed) this.dropOrphanSockets();
+    if (swept.changed || promptChanged) {
       this.broadcastState(now, null);
     }
 
@@ -183,6 +191,7 @@ export class RoomDO {
     for (const socket of [...this.sockets.keys()]) this.close(socket, 4001, "ended");
     this.sockets.clear();
     this.room = null;
+    this.dueKey = "";
     this.stopSweeper();
   }
 

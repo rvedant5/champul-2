@@ -126,7 +126,7 @@ export function Board({
   const gridStyle: CSSProperties = { width: `${gridPx}px`, height: `${gridPx}px` };
 
   return (
-    <div ref={stage.ref} className={["board-stage", className].filter(Boolean).join(" ")}>
+    <div ref={stage.ref} className={["board-stage", className].filter(Boolean).join(" ")} data-interactive={interactive ? "true" : "false"}>
       {boardPx > 0 ? (
         <div
           className="board-frame-wrap"

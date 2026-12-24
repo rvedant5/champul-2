@@ -215,6 +215,29 @@ describe("presence", () => {
     expect(memberOf(rejoin.room, rejoin.session).seat).toBe(0);
   });
 
+  it("keeps all-away lobby players for the room grace period instead of sweeping them", () => {
+    let room = createRoomState("ABCD");
+    room = joined(room, { name: "Red", seat: 0 }).room;
+    room = joined(room, { name: "Blue", seat: 1 }).room;
+
+    const red = room.members.find((member) => member.seat === 0);
+    const blue = room.members.find((member) => member.seat === 1);
+    if (red === undefined || blue === undefined) throw new Error("Players are missing.");
+
+    room = leaveRoom(room, red.session, NOW);
+    room = leaveRoom(room, blue.session, NOW);
+
+    const afterAway = sweep(room, NOW + CONFIG.AWAY_AFTER_MS);
+    expect(afterAway.removedSeats).toEqual([]);
+    expect(afterAway.room.members.map((member) => member.seat)).toEqual([0, 1]);
+    expect(shouldEndRoom(afterAway.room, NOW + CONFIG.ROOM_GRACE_MS - 1)).toBe(false);
+
+    const atGrace = sweep(room, NOW + CONFIG.ROOM_GRACE_MS);
+    expect(atGrace.removedSeats).toEqual([]);
+    expect(atGrace.room.members).toHaveLength(2);
+    expect(shouldEndRoom(atGrace.room, NOW + CONFIG.ROOM_GRACE_MS)).toBe(true);
+  });
+
   it("never removes anybody automatically in a running game", () => {
     const room = started();
     const red = room.members.find((member) => member.seat === 0);

@@ -37,9 +37,11 @@ const visibleTokens = (room: RoomState): Token[] => {
     .flatMap((player) => player.tokens.filter((token) => token.zone !== "removed"));
 };
 
-const removePrompt = (room: RoomState, now: number, viewer: Viewer): Seat | null => {
-  if (room.game.phase !== "playing" || !viewer.isHost) return null;
+/** Seats whose away clock has reached the remove-prompt delay, in member order. */
+export function dueRemoveSeats(room: RoomState, now: number): Seat[] {
+  if (room.game.phase !== "playing") return [];
 
+  const due: Seat[] = [];
   for (const member of room.members) {
     if (member.role !== "player" || member.seat === null) continue;
     if (!isAway(member, now) || member.awayAt === null) continue;
@@ -49,10 +51,15 @@ const removePrompt = (room: RoomState, now: number, viewer: Viewer): Seat | null
 
     const player = room.game.players.find((candidate) => candidate.seat === member.seat);
     if (player === undefined || player.removed || player.place !== null) continue;
-    return member.seat;
+    due.push(member.seat);
   }
 
-  return null;
+  return due;
+}
+
+const removePrompt = (room: RoomState, now: number, viewer: Viewer): Seat | null => {
+  if (room.game.phase !== "playing" || !viewer.isHost) return null;
+  return dueRemoveSeats(room, now)[0] ?? null;
 };
 
 const legalViewOf = (room: RoomState, seat: Seat): LegalView => {

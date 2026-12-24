@@ -18,7 +18,7 @@ export function TurnBanner({ state, you, hint: override = null }: Props) {
   const name = turnPlayer?.name ?? (turn === null ? "" : (["Red", "Blue", "Yellow", "Green"] as const)[turn]);
 
   return (
-    <div className={["turn-banner", isYou ? "yours" : ""].join(" ")} aria-live="polite">
+    <div className={["turn-banner", isYou ? "yours" : ""].join(" ")} data-testid="turn-banner" aria-live="polite">
       <span className="turn-dot" style={{ background: color }} aria-hidden="true" />
       <span className="turn-name">{name ? `${name}` : "Game"}</span>
       {away ? <span className="mini-badge away">AWAY</span> : null}

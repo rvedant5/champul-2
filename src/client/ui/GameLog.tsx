@@ -35,7 +35,7 @@ export function GameLog({ lines }: Props) {
       {open ? (
         <div className="log-list" ref={listRef} aria-label="Game log">
           {lines.length === 0 ? <div className="muted">Nothing has happened yet.</div> : null}
-          {lines.map((line) => <div key={line.id} className="log-line">{line.text}</div>)}
+          {lines.map((line) => <div key={line.id} className="log-line" data-testid="log-line">{line.text}</div>)}
         </div>
       ) : null}
     </div>

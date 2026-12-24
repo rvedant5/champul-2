@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import type { PublicState, Viewer } from "../../shared/room/protocol";
 import type { Seat } from "../../shared/types";
-import { rollDisabled } from "../game/select";
+import { rollButtonVisible, rollDisabled } from "../game/select";
 import { rollerFromBatch } from "../game/play";
 import type { EventBatch } from "../../shared/room/protocol";
 import { defaultSkin } from "../skin/skin";
@@ -59,9 +59,11 @@ export function DicePanel({ state, you, events, onRoll }: Props) {
         <div className="dice-result">{label}</div>
         {who ? <div className="muted dice-who">{who}</div> : null}
       </div>
-      <button className="btn primary roll-btn" data-testid="roll-button" disabled={disabled} onClick={onRoll}>
-        Roll{pending > 0 ? ` (${pending})` : ""}
-      </button>
+      {rollButtonVisible(you.role) ? (
+        <button className="btn primary roll-btn" data-testid="roll-button" disabled={disabled} onClick={onRoll}>
+          Roll{pending > 0 ? ` (${pending})` : ""}
+        </button>
+      ) : null}
     </div>
   );
 }

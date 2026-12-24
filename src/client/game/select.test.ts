@@ -9,6 +9,7 @@ import {
   mergeRequired,
   moveForToken,
   pickBankIndex,
+  rollButtonVisible,
   rollDisabled,
   selectedMoves,
   splitPairs,
@@ -17,6 +18,11 @@ import {
 } from "./select";
 
 describe("select helpers", () => {
+  it("hides the Roll control from spectators but not players", () => {
+    expect(rollButtonVisible("player")).toBe(true);
+    expect(rollButtonVisible("spectator")).toBe(false);
+  });
+
   it("rollDisabled follows phase/turn/legal.canRoll", () => {
     const legal = makeLegal({ canRoll: true });
     const state = makeState({ legal });
