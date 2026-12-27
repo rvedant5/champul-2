@@ -108,7 +108,7 @@ export function useRoomSocket(storage: StorageLike) {
       pingRef.current = null;
       const hasSession = Boolean(joinRef.current?.session);
       dispatch({ type: "socket_closed", code: event.code, reason: event.reason, hasSession });
-      const terminal = event.code === 4001 || event.code === 4002 || event.code === 4003 || (event.code === 1000 && event.reason === "left") || manualCloseRef.current;
+      const terminal = event.code === 4001 || event.code === 4002 || event.code === 4003 || event.code === 4004 || (event.code === 1000 && event.reason === "left") || manualCloseRef.current;
       const current = joinRef.current;
       if (!terminal && current?.session && attemptsRef.current < MAX_RECONNECTS) {
         const delay = nextDelayMs(attemptsRef.current);
@@ -117,7 +117,7 @@ export function useRoomSocket(storage: StorageLike) {
           const latest = joinRef.current;
           if (latest?.session) connect({ ...latest, create: false });
         }, delay);
-      } else if (!terminal) {
+      } else if (!terminal || event.code === 4004) {
         dispatch({ type: "socket_gave_up" });
       }
     };

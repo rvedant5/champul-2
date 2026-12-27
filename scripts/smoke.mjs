@@ -62,6 +62,25 @@ async function run() {
   const fresh = randCode();
   console.log(`smoke: base=${BASE} code=${code}`);
 
+  // security headers on the landing response
+  {
+    const res = await fetch(`${BASE}/`);
+    assert(res.status === 200, `home status ${res.status}`);
+    const csp =
+      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss: ; font-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+    assert(res.headers.get("content-security-policy") === csp, `csp: ${res.headers.get("content-security-policy")}`);
+    assert(res.headers.get("x-content-type-options") === "nosniff", "nosniff header");
+    assert(res.headers.get("referrer-policy") === "no-referrer", "referrer policy header");
+    assert(
+      res.headers.get("permissions-policy") === "camera=(), microphone=(), geolocation=()",
+      "permissions policy header",
+    );
+    const health = await (await fetch(`${BASE}/api/health`)).json();
+    assert(typeof health.version === "string" && health.version.length > 0, "health version");
+    assert(typeof health.build === "string" && health.build.length > 0, "health build");
+    console.log("headers ok");
+  }
+
   // a) never-created room without create=1 -> ended + 4001
   {
     const ws = await openWithRetry(`${WS_BASE}/ws/${fresh}?name=A`);
@@ -193,10 +212,36 @@ async function run() {
   soloBack.close();
   console.log("k ok");
 
+  // l) rate limit: one socket floods 40 pings in a second, gets one warning, other player still works.
+  {
+    const rateCode = randCode();
+    const fast = await openWithRetry(`${WS_BASE}/ws/${rateCode}?create=1&name=Fast&seat=0`);
+    await fast.expectType("state");
+    const calm = await open(`${WS_BASE}/ws/${rateCode}?name=Calm&seat=1`);
+    await calm.expectType("state");
+    await fast.expectType("state"); // calm joined
+
+    for (let i = 0; i < 40; i += 1) fast.send({ type: "ping" });
+    let warning = null;
+    for (let i = 0; i < 10 && warning === null; i += 1) {
+      const msg = await fast.next(5000);
+      if (msg.type === "error") warning = msg;
+    }
+    assert(warning !== null, "flood produced no rate-limit error");
+    assert(warning.message === "Slow down.", `rate-limit message: ${warning.message}`);
+
+    calm.send({ type: "emoji", id: 2 });
+    const emoji = await calm.expectType("emoji");
+    assert(emoji.seat === 1 && emoji.id === 2, `calm emoji: ${JSON.stringify(emoji)}`);
+    fast.close();
+    calm.close();
+    console.log("l ok");
+  }
+
   console.log("SMOKE OK");
 }
 
-const timeout = setTimeout(() => { console.error("SMOKE TIMEOUT"); process.exit(1); }, 30000);
+const timeout = setTimeout(() => { console.error("SMOKE TIMEOUT"); process.exit(1); }, 45000);
 run().then(() => { clearTimeout(timeout); process.exit(0); }).catch((err) => {
   clearTimeout(timeout);
   console.error("SMOKE FAIL:", err && err.stack ? err.stack : err);

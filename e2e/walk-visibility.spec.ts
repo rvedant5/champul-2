@@ -2,10 +2,11 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { attachConsoleErrors, assertWalkSamples, clickSourceThenDestIfNeeded, createRoomOnPage, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage, startWalkSampling, readWalkSamples, HOME_SOURCE } from "./helpers";
+import { DEFAULT_BASE, assertClean, ROOM_ERRORS } from "./common";
 
 test("walking slime stays visible for actor and observer", async ({ browser, baseURL }, testInfo) => {
   test.slow();
-  const base = baseURL ?? "https://champul2.champul.workers.dev";
+  const base = baseURL ?? DEFAULT_BASE;
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext();
   const pageA = await ctxA.newPage();
@@ -132,10 +133,7 @@ test("walking slime stays visible for actor and observer", async ({ browser, bas
     await fs.writeFile(outPath, JSON.stringify({ count: allSamples.length, samples: allSamples }, null, 2), "utf8");
     await testInfo.attach("walk-samples", { path: outPath, contentType: "application/json" });
 
-    const badA = errsA.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-    const badB = errsB.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-    expect(badA, `A console/page errors: ${badA.join("\n")}`).toEqual([]);
-    expect(badB, `B console/page errors: ${badB.join("\n")}`).toEqual([]);
+    assertClean([["A", errsA], ["B", errsB]], ROOM_ERRORS);
   } finally {
     await ctxA.close();
     await ctxB.close();

@@ -12,28 +12,7 @@ import {
   waitForPlay,
   type RoomPage,
 } from "./helpers";
-
-const DEFAULT_BASE = "https://champul2.champul.workers.dev";
-
-const clean = (errors: string[]): string[] =>
-  errors.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-
-const assertClean = (named: Array<[string, string[]]>): void => {
-  for (const [label, errors] of named) {
-    const bad = clean(errors);
-    expect(bad, `${label} console/page errors: ${bad.join("\n")}`).toEqual([]);
-  }
-};
-
-const closeAll = async (pages: RoomPage[]): Promise<void> => {
-  await Promise.all(pages.map((entry) => entry.context.close()));
-};
-
-const readyBoard = async (page: Page): Promise<void> => {
-  await expect(page.locator(".board-frame-wrap")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('[data-testid^="token-"]').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("turn-banner")).toBeVisible({ timeout: 15000 });
-};
+import { DEFAULT_BASE, assertClean, closeAll, readyBoard, ROOM_ERRORS } from "./common";
 
 const bannerKey = (page: Page): Promise<string> =>
   page.getByTestId("turn-banner").evaluate((el) => `${el.classList.contains("yours") ? "y" : "n"}|${(el.textContent ?? "").trim()}`);
@@ -85,7 +64,7 @@ test("refresh mid-game keeps seat, turn banner and board", async ({ browser, bas
     const actor = turn === before.seat ? B.page : A.page;
     await takeTurn(actor);
     await expect.poll(async () => currentTurnSeat(A.page), { timeout: 15000 }).not.toBe(turn);
-    assertClean([["A", A.errors], ["B", B.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -113,7 +92,7 @@ test("away and return shows badge then clears on the same seat", async ({ browse
     await readyBoard(B.page);
     await expect(A.page.getByTestId(`seat-card-${seat}`).getByTestId("away-badge")).toHaveCount(0, { timeout: 15000 });
     expect(await ownSeat(B.page)).toBe(seat);
-    assertClean([["A", A.errors], ["B", B.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -145,7 +124,7 @@ test("host handover moves host badge and logs it; old host does not reclaim it",
     await expect(A.page.getByTestId("seat-card-0").getByTestId("host-badge")).toHaveCount(0, { timeout: 15000 });
     await expect(A.page.getByTestId("seat-card-1").getByTestId("host-badge")).toBeVisible({ timeout: 15000 });
     await expect(B.page.getByTestId("seat-card-1").getByTestId("host-badge")).toBeVisible();
-    assertClean([["A", A.errors], ["B", B.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -189,7 +168,7 @@ test("late spectator joins read-only and extra spectators are refused", async ({
     await expect(F.page.getByText("The spectator area is full.", { exact: true })).toBeVisible({ timeout: 15000 });
     await expect(F.page.getByTestId("spectate")).toBeVisible();
 
-    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors], ["D", D.errors], ["E", E.errors], ["F", F.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors], ["D", D.errors], ["E", E.errors], ["F", F.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -231,7 +210,7 @@ test("three-player turn order follows Red Green Yellow Blue among seated seats",
     }
 
     expect(seen).toEqual(expected);
-    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -260,7 +239,7 @@ test("seat refusals for taken colour and joining after start", async ({ browser,
     pages.push(C);
     await expect(C.page.getByText("This match has already started. Join as a spectator.", { exact: true })).toBeVisible({ timeout: 15000 });
     await expect(C.page.getByTestId("seat-any")).toBeVisible();
-    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }

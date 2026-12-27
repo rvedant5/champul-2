@@ -7,10 +7,14 @@ import type { ServerMessage } from "../shared/room/protocol";
 import { isValidRoomCode } from "../shared/room/util";
 import { parseJoinParams } from "./params";
 import { makeRandomBits, makeRandomInt } from "./random";
+import { RateLimiter } from "./rateLimiter";
+import { joinUrlTooLong, originAllowed } from "./security";
 
 export interface Env {
   ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace;
+  VERSION?: string;
+  BUILD?: string;
 }
 
 const SWEEP_EVERY_MS = 10_000;
@@ -22,6 +26,7 @@ export class RoomDO {
   private room: RoomState | null = null;
   private dueKey = "";
   private readonly sockets = new Map<WebSocket, string>();
+  private readonly limiter = new RateLimiter(() => Date.now());
   private sweeper: ReturnType<typeof setInterval> | null = null;
   private readonly fill: (buffer: Uint32Array) => void;
   private readonly bits = makeRandomBits((buffer) => this.fill(buffer));
@@ -36,6 +41,8 @@ export class RoomDO {
     const rawCode = url.pathname.split("/").pop() ?? "";
     const code = isValidRoomCode(rawCode);
     if (code === null) return text("Bad room code.", 400);
+    if (joinUrlTooLong(request.url)) return text("Join URL too long.", 400);
+    if (!originAllowed(request.headers.get("Origin"), request.url)) return text("Bad origin.", 403);
 
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return text("Expected a WebSocket upgrade request.", 426);
@@ -84,6 +91,7 @@ export class RoomDO {
     for (const [other, session] of [...this.sockets.entries()]) {
       if (session === joined.session) {
         this.sockets.delete(other);
+        this.limiter.forget(other);
         this.close(other, 4003, "replaced");
       }
     }
@@ -101,6 +109,13 @@ export class RoomDO {
   }
 
   private onMessage(socket: WebSocket, data: unknown): void {
+    const verdict = this.limiter.admit(socket);
+    if (verdict.kind === "drop") {
+      if (verdict.warn) this.send(socket, { type: "error", message: "Slow down." });
+      if (verdict.close) this.dropSocket(socket, 4004, "Too many messages");
+      return;
+    }
+
     if (this.room === null) return;
     const session = this.sockets.get(socket);
     if (session === undefined) return;
@@ -143,6 +158,7 @@ export class RoomDO {
   private dropSocket(socket: WebSocket, closeCode?: number, reason?: string): void {
     const session = this.sockets.get(socket);
     this.sockets.delete(socket);
+    this.limiter.forget(socket);
     if (closeCode !== undefined) this.close(socket, closeCode, reason ?? "");
     if (session === undefined) return;
 
@@ -187,6 +203,7 @@ export class RoomDO {
     for (const [socket, session] of [...this.sockets.entries()]) {
       if (!sessions.has(session)) {
         this.sockets.delete(socket);
+        this.limiter.forget(socket);
         this.close(socket, 1000, "left");
       }
     }
@@ -196,6 +213,7 @@ export class RoomDO {
     this.broadcastMessage({ type: "ended", reason });
     for (const socket of [...this.sockets.keys()]) this.close(socket, 4001, "ended");
     this.sockets.clear();
+    this.limiter.clear();
     this.room = null;
     this.dueKey = "";
     this.stopSweeper();

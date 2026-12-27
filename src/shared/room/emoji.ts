@@ -1,14 +1,8 @@
 import { CONFIG } from "../config";
 import type { Seat } from "../types";
+import { refuse } from "./handling";
 import type { Member, RoomState } from "./model";
 import type { HandleResult } from "./result";
-
-const refuse = (room: RoomState, message: string, broadcast = false): HandleResult => ({
-  room,
-  error: { message },
-  broadcast,
-  emoji: null,
-});
 
 /** Handle an emoji request: only seated players, fixed id range, 2 s gap. */
 export function handleEmoji(

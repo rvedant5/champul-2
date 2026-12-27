@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { attachConsoleErrors, gotoHome } from "./helpers";
+import { cleanErrors } from "./common";
 
 test("landing loads with sprites and no console errors", async ({ page }) => {
   const errs = await attachConsoleErrors(page);
@@ -18,6 +19,6 @@ test("landing loads with sprites and no console errors", async ({ page }) => {
     });
     expect(ok, `slime sprite ${i} should be loaded`).toBe(true);
   }
-  const bad = errs.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e));
+  const bad = cleanErrors(errs);
   expect(bad, `console/page errors: ${bad.join("\n")}`).toEqual([]);
 });

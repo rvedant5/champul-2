@@ -67,9 +67,19 @@ export function innerCoord(index: number): Coord {
 
 const HOME_COORDS: readonly Coord[] = HOME_OUTER_INDEX.map((index) => OUTER_RING[index]);
 
+/** Same board square, the one coordinate comparison used outside the engine. */
+export function sameCoord(a: Coord, b: Coord): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+/** Stable string key for a board square. */
+export function coordKey(coord: Coord): string {
+  return `${coord[0]},${coord[1]}`;
+}
+
 /** Only the four seat home squares are safe. */
 export function isSafeCoord(coord: Coord): boolean {
-  return HOME_COORDS.some((home) => home[0] === coord[0] && home[1] === coord[1]);
+  return HOME_COORDS.some((home) => sameCoord(home, coord));
 }
 
 /** Steps left from `innerPos` to the goal for `seat` (1 means the next step enters). */

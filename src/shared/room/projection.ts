@@ -4,6 +4,7 @@ import { hasPendingMerge, splitCandidates } from "../engine/doubles";
 import { legalMoves, mergeCandidates } from "../engine/moves";
 import type { Player, Seat, Token } from "../types";
 import type { Member, RoomState } from "./model";
+import { isPresent } from "./presence";
 import type { LegalView, PublicPlayer, PublicState, Viewer } from "./protocol";
 
 const SEATS: readonly Seat[] = [0, 1, 2, 3];
@@ -13,9 +14,6 @@ const isBonus = (value: number): boolean => CONFIG.BONUS_VALUES.some((bonus) => 
 const memberForSeat = (room: RoomState, seat: Seat): Member | undefined =>
   room.members.find((member) => member.role === "player" && member.seat === seat);
 
-const isAway = (member: Member, now: number): boolean =>
-  !member.connected || now - member.lastSeenAt >= CONFIG.AWAY_AFTER_MS;
-
 const publicPlayer = (room: RoomState, player: Player, now: number): PublicPlayer => {
   const member = memberForSeat(room, player.seat);
   const removedName = player.removed ? room.removedNames[player.seat] : undefined;
@@ -23,7 +21,7 @@ const publicPlayer = (room: RoomState, player: Player, now: number): PublicPlaye
   return {
     seat: player.seat,
     name: member?.name ?? removedName ?? "Guest",
-    away: player.removed ? false : member === undefined ? !player.connected : isAway(member, now),
+    away: player.removed ? false : member === undefined ? !player.connected : !isPresent(member, now),
     unlockedGate: player.unlockedGate,
     rollBank: player.rollBank.map((entry) => ({ value: entry.value, bonus: isBonus(entry.value) })),
     pendingRolls: player.pendingRolls,
@@ -45,7 +43,7 @@ export function dueRemoveSeats(room: RoomState, now: number): Seat[] {
   const due: Seat[] = [];
   for (const member of room.members) {
     if (member.role !== "player" || member.seat === null) continue;
-    if (!isAway(member, now) || member.awayAt === null) continue;
+    if (isPresent(member, now) || member.awayAt === null) continue;
     // The away clock restarts at the later of going away and the host's last "keep waiting".
     const since = Math.max(member.awayAt, member.waitUntil ?? member.awayAt);
     if (now - since < CONFIG.REMOVE_PROMPT_AFTER_MS) continue;

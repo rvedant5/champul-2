@@ -1,29 +1,38 @@
 ﻿import { useEffect, useRef, useState } from "react";
-import { AppShell } from "./ui/AppShell";
-import { PlaceholderCard } from "./ui/PlaceholderCard";
-import { Slime } from "./ui/Slime";
-import { useRoute } from "./useRoute";
-import { navigate } from "./router";
 import { generateRoomCode, isValidRoomCode, sanitizeName } from "../shared/room/util";
-import { clearSession, loadName, loadSession, saveName } from "./net/session";
-import { useRoomSocket } from "./net/useRoomSocket";
-import { normalizeCode, seatOptions, urlWithoutCreate } from "./screens/helpers";
-import { screenFor, shouldAutoJoin } from "./screens/flow";
-import { defaultSkin } from "./skin/skin";
-import { Lobby, RoomDock } from "./screens/Lobby";
-import { PlayPanel } from "./screens/PlayPanel";
-import { DevBoard } from "./screens/DevBoard";
-import { useEmojiBubbles } from "./screens/useEmojiBubbles";
+import type { Seat } from "../shared/types";
 import { useGameSounds } from "./audio/useGameSounds";
 import { Board } from "./board/Board";
-import type { MotionControls } from "./board/motion/useBoardMotion";
 import { previewState } from "./board/lobbyPreview";
-import { usePlaySelection } from "./game/usePlaySelection";
+import type { MotionControls } from "./board/motion/useBoardMotion";
 import { useKillScenes } from "./game/useKillScenes";
 import { scenesFromBatch } from "./game/killScene";
+import { usePlaySelection } from "./game/usePlaySelection";
+import { clearSession, loadName, loadSession, saveName } from "./net/session";
+import { useRoomSocket } from "./net/useRoomSocket";
+import { navigate } from "./router";
+import { screenFor, shouldAutoJoin } from "./screens/flow";
+import { HomePanel } from "./screens/HomePanel";
+import { normalizeCode, urlWithoutCreate } from "./screens/helpers";
+import { DevBoard } from "./screens/DevBoard";
+import { RoomPanel } from "./screens/RoomPanel";
+import {
+  ChoosePanel,
+  ConnectingPanel,
+  EndedPanel,
+  LostPanel,
+  NotFoundPanel,
+  RemovedPanel,
+  ReplacedPanel,
+  WaitingPanel,
+} from "./screens/StatusPanels";
+import { useEmojiBubbles } from "./screens/useEmojiBubbles";
+import { AppFooter } from "./ui/AppFooter";
+import { AppShell } from "./ui/AppShell";
+import { BoardPlaceholder } from "./ui/BoardPlaceholder";
 import { KillScene } from "./ui/KillScene";
 import { KillToast } from "./ui/KillToast";
-import type { Seat } from "../shared/types";
+import { useRoute } from "./useRoute";
 
 function randomCode(): string {
   const values = new Uint32Array(1);
@@ -187,30 +196,7 @@ export function App() {
         />
       );
     }
-    if (screen === "home") {
-      return (
-        <div className="board-placeholder">
-          <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
-            <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
-            <div className="slime-row" aria-label="Slimes">
-              {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div className="board-placeholder">
-        <div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: "2rem", color: "var(--accent)", marginBottom: 8 }}>Champul</div>
-          <div className="muted" style={{ marginBottom: 16 }}>A cozy Ludo-like race for friends.</div>
-          <div className="slime-row" aria-label="Slimes">
-            {(["red", "blue", "yellow", "green"] as const).map((c) => <Slime key={c} color={c} anim="idle" scale={2} label={`${c} slime`} />)}
-          </div>
-        </div>
-      </div>
-    );
+    return <BoardPlaceholder />;
   })();
 
   const board = (
@@ -223,156 +209,71 @@ export function App() {
   let panel = null;
   if (screen === "home") {
     panel = (
-      <PlaceholderCard title="Play Champul" action={
-        <>
-          <button className="btn primary" data-testid="create-room" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create room</button>
-          <button className="btn" data-testid="join-room" onClick={() => startJoin(joinCode)} disabled={isValidRoomCode(joinCode) === null}>Join room</button>
-        </>
-      }>
-        <p className="muted">Roll shells, race your tokens, and get everyone home.</p>
-        <ul className="feature-list">
-          <li>2-4 players with spectator seats</li>
-          <li>Server-rolled shells and validated moves</li>
-          <li>No accounts, no saves</li>
-        </ul>
-        <label className="field">Your name
-          <input data-testid="name-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
-        </label>
-        <label className="field">Room code
-          <input data-testid="join-code" value={joinCode} onChange={(e) => { setJoinCode(normalizeCode(e.target.value)); setJoinHint(null); }} maxLength={4} placeholder="ABCD" />
-        </label>
-        {joinHint ? <p className="error">{joinHint}</p> : null}
-      </PlaceholderCard>
+      <HomePanel
+        name={name}
+        joinCode={joinCode}
+        joinHint={joinHint}
+        onName={setName}
+        onJoinCode={(value) => { setJoinCode(normalizeCode(value)); setJoinHint(null); }}
+        onCreate={() => navigate(`/r/${randomCode()}?create=1`)}
+        onJoin={() => startJoin(joinCode)}
+      />
     );
   } else if (screen === "notfound") {
-    panel = (
-      <PlaceholderCard title="Page not found" action={<button className="btn primary" onClick={() => navigate("/")}>Go home</button>}>
-        <p className="muted">That page does not exist.</p>
-      </PlaceholderCard>
-    );
+    panel = <NotFoundPanel onHome={() => navigate("/")} />;
   } else if (screen === "choose" && roomCode) {
     panel = (
-      <PlaceholderCard title={`Room ${roomCode}`} action={<button className="btn linkish" onClick={() => navigate("/")}>Back</button>}>
-        <p className="muted">Choose your seat to join this room.</p>
-        {net.refused ? <p className="error">{net.refused}</p> : null}
-        <label className="field">Your name
-          <input data-testid="name-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Guest" />
-        </label>
-        <div className="seat-grid">
-          {seatOptions().map((opt) => (
-            <button key={opt.seat} className="seat-btn" data-testid={`seat-${opt.seat}`} style={{ borderColor: defaultSkin.seats[opt.colorKey].main }} onClick={() => confirmSeat(opt.seat)}>
-              <Slime color={opt.colorKey} anim="idle" scale={1} label={opt.label} />
-              <span><div className="seat-name">{opt.label}</div><div className="seat-sub">Seat {opt.seat}</div></span>
-            </button>
-          ))}
-        </div>
-        <div className="card-action">
-          <button className="btn primary" data-testid="seat-any" onClick={() => confirmSeat("auto")}>Any free seat</button>
-          <button className="btn" data-testid="spectate" onClick={() => confirmSeat("spectator")}>Spectate</button>
-        </div>
-      </PlaceholderCard>
+      <ChoosePanel
+        roomCode={roomCode}
+        name={name}
+        refused={net.refused}
+        onName={setName}
+        onSeat={confirmSeat}
+        onBack={() => navigate("/")}
+      />
     );
   } else if (screen === "connecting" && roomCode) {
-    panel = (
-      <PlaceholderCard title="Connecting" action={<button className="btn" onClick={leaveHome}>Cancel</button>}>
-        <div className="connecting-row"><div className="spinner" aria-hidden="true" /><p>Opening room {roomCode}...</p></div>
-        {slow ? <p className="muted">This is taking longer than usual. You can cancel and try again.</p> : <p className="muted">Hang on a moment.</p>}
-      </PlaceholderCard>
-    );
+    panel = <ConnectingPanel roomCode={roomCode} slow={slow} onCancel={leaveHome} />;
   } else if (screen === "ended") {
-    panel = (
-      <PlaceholderCard title="Game ended" testId="ended-screen" action={<><button className="btn primary" onClick={() => navigate(`/r/${randomCode()}?create=1`)}>Create a new room</button><button className="btn" onClick={() => navigate("/")}>Home</button></>}>
-        <p>{net.ended ?? "This game has ended. Create a new room."}</p>
-      </PlaceholderCard>
-    );
+    panel = <EndedPanel ended={net.ended} onNew={() => navigate(`/r/${randomCode()}?create=1`)} onHome={() => navigate("/")} />;
   } else if (screen === "replaced" && roomCode) {
-    panel = (
-      <PlaceholderCard title="Opened in another tab" action={<button className="btn primary" onClick={reconnectHere}>Use this tab</button>}>
-        <p className="muted">This room session was opened somewhere else.</p>
-      </PlaceholderCard>
-    );
+    panel = <ReplacedPanel onUse={reconnectHere} />;
   } else if (screen === "removed") {
-    panel = (
-      <PlaceholderCard title="Removed from match" action={<button className="btn primary" onClick={() => navigate("/")}>Home</button>}>
-        <p className="muted">You were removed from this match.</p>
-      </PlaceholderCard>
-    );
+    panel = <RemovedPanel onHome={() => navigate("/")} />;
   } else if (screen === "lost" && roomCode) {
-    panel = (
-      <PlaceholderCard title="Connection lost" action={<button className="btn primary" onClick={reconnectHere}>Try again</button>}>
-        <p className="muted">We couldn't reconnect to the room.</p>
-      </PlaceholderCard>
-    );
+    panel = <LostPanel onRetry={reconnectHere} />;
   } else if (screen === "room" && server && roomCode) {
     panel = (
-      <div className="room-panel">
-        {server.state.phase === "lobby" ? (
-          <Lobby
-            state={server.state}
-            you={server.you}
-            emojis={emojis}
-            copied={copied}
-            showLink={showLink}
-            onCopy={copyInvite}
-            onStart={() => send({ type: "start" })}
-            onRemove={(seat) => send({ type: "remove", seat })}
-          />
-        ) : (
-          <PlayPanel
-            state={server.state}
-            you={server.you}
-            events={net.events}
-            snap={net.snap}
-            emojis={emojis}
-            conn={net.conn}
-            lastEmojiAt={lastEmojiAt}
-            confirmLeave={confirmLeave}
-            copied={copied}
-            showLink={showLink}
-            play={play}
-            onRoll={() => send({ type: "roll" })}
-            onSend={send}
-            onPulsePair={setPulsePair}
-            onEmoji={sendEmoji}
-            onCopy={copyInvite}
-            onAskLeave={() => setConfirmLeave(true)}
-            onCancelLeave={() => setConfirmLeave(false)}
-            onConfirmLeave={leaveHome}
-            onRemove={(seat) => send({ type: "remove", seat })}
-          />
-        )}
-        {server.state.phase === "lobby" ? (
-          <RoomDock
-            conn={net.conn}
-            showEmoji={server.you.role === "player"}
-            lastSentAt={lastEmojiAt}
-            confirmLeave={confirmLeave}
-            onAskLeave={() => setConfirmLeave(true)}
-            onCancelLeave={() => setConfirmLeave(false)}
-            onConfirmLeave={leaveHome}
-            onEmoji={sendEmoji}
-          />
-        ) : null}
-      </div>
+      <RoomPanel
+        state={server.state}
+        you={server.you}
+        events={net.events}
+        snap={net.snap}
+        emojis={emojis}
+        conn={net.conn}
+        lastEmojiAt={lastEmojiAt}
+        confirmLeave={confirmLeave}
+        copied={copied}
+        showLink={showLink}
+        play={play}
+        send={send}
+        onPulsePair={setPulsePair}
+        onCopy={copyInvite}
+        onEmoji={sendEmoji}
+        onAskLeave={() => setConfirmLeave(true)}
+        onCancelLeave={() => setConfirmLeave(false)}
+        onConfirmLeave={leaveHome}
+      />
     );
   } else if (screen === "room" && roomCode) {
-    panel = (
-      <PlaceholderCard title={`Room ${roomCode}`}>
-        <p className="muted">Waiting for room state...</p>
-      </PlaceholderCard>
-    );
+    panel = <WaitingPanel roomCode={roomCode} />;
   }
 
   return (
     <>
-      <AppShell header={header} board={board} panel={panel} footer={<span>Champul 2.0</span>} />
+      <AppShell header={header} board={board} panel={panel} footer={<AppFooter />} />
       <KillToast toasts={kill.toasts} onDismiss={kill.dismissToast} />
       {kill.current ? <KillScene scene={kill.current} onSkip={kill.skip} /> : null}
     </>
   );
 }
-
-
-
-
-

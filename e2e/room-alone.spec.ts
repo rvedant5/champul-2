@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { attachConsoleErrors, createRoomOnPage, confirmSeat, waitForLobby } from "./helpers";
+import { cleanErrors } from "./common";
 
 test("room alone stays in lobby and survives reload (FIX1)", async ({ page }) => {
   const errs = await attachConsoleErrors(page);
@@ -17,6 +18,6 @@ test("room alone stays in lobby and survives reload (FIX1)", async ({ page }) =>
   await waitForLobby(page);
   await expect(page.locator("body")).not.toContainText("Game ended");
 
-  const bad = errs.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e));
+  const bad = cleanErrors(errs, { socket: true });
   expect(bad, `console/page errors: ${bad.join("\n")}`).toEqual([]);
 });

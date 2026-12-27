@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContext } from "@playwright/test";
 import {
   attachConsoleErrors,
   comeBack,
@@ -12,29 +12,9 @@ import {
   waitForPlay,
   type RoomPage,
 } from "./helpers";
+import { DEFAULT_BASE, assertClean, closeAll, readyBoard, ROOM_ERRORS } from "./common";
 
-const DEFAULT_BASE = "https://champul2.champul.workers.dev";
 const PROMPT_TIMEOUT = 160000;
-
-const clean = (errors: string[]): string[] =>
-  errors.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-
-const assertClean = (named: Array<[string, string[]]>): void => {
-  for (const [label, errors] of named) {
-    const bad = clean(errors);
-    expect(bad, `${label} console/page errors: ${bad.join("\n")}`).toEqual([]);
-  }
-};
-
-const closeAll = async (pages: RoomPage[]): Promise<void> => {
-  await Promise.all(pages.map((entry) => entry.context.close()));
-};
-
-const readyBoard = async (page: Page): Promise<void> => {
-  await expect(page.locator(".board-frame-wrap")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('[data-testid^="token-"]').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("turn-banner")).toBeVisible({ timeout: 15000 });
-};
 
 async function startThree(browser: Browser, base: string): Promise<{ A: RoomPage; B: RoomPage; C: RoomPage; pages: RoomPage[] }> {
   const A = await createRoom(browser, "Alice", 0);
@@ -64,7 +44,7 @@ test("@slow remove prompt appears after two minutes and Keep waiting hides it fo
     await expect(prompt).toHaveCount(0, { timeout: 15000 });
     await A.page.waitForTimeout(5000);
     await expect(prompt).toHaveCount(0);
-    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -90,7 +70,7 @@ test("@slow remove prompt removes an away player and the match carries on", asyn
     await takeTurn(actor);
     await expect.poll(async () => currentTurnSeat(A.page), { timeout: 15000 }).not.toBe(turn);
     expect([0, 1]).toContain(await currentTurnSeat(A.page));
-    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]]);
+    assertClean([["A", A.errors], ["B", B.errors], ["C", C.errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
   }
@@ -141,7 +121,7 @@ test("@slow room expires after lobby grace while a 30s return reclaims the seat"
     await expect(page.getByTestId("seat-any")).toBeVisible({ timeout: 15000 });
     await page.getByTestId("seat-any").click();
     await expect(page.getByTestId("ended-screen")).toBeVisible({ timeout: 15000 });
-    assertClean([["fresh", errors]]);
+    assertClean([["fresh", errors]], ROOM_ERRORS);
   } finally {
     await closeAll(pages);
     await Promise.all(extras.map((context) => context.close()));

@@ -4,6 +4,7 @@ import { addPlayer, removePlayer, type RandomInt } from "../engine/game";
 import { nextFreeSeat, nextHost } from "../engine/seats";
 import type { Seat } from "../types";
 import type { Member, RoomState } from "./model";
+import { isPresent } from "./presence";
 import { newSessionId, sanitizeName } from "./util";
 
 export interface JoinRequest {
@@ -22,10 +23,6 @@ export interface SweepResult {
   changed: boolean;
   removedSeats: Seat[];
 }
-
-/** Present means the socket is open and the last message/ping is still fresh. */
-const isPresent = (member: Member, now: number): boolean =>
-  member.connected && now - member.lastSeenAt < CONFIG.AWAY_AFTER_MS;
 
 const memberAt = (room: RoomState, seat: Seat): Member | undefined =>
   room.members.find((member) => member.role === "player" && member.seat === seat);

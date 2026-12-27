@@ -4,29 +4,11 @@ import { removePlayer } from "../engine/game";
 import { rematch } from "../engine/rematch";
 import { removeFromGame } from "../engine/remove";
 import type { Seat } from "../types";
-import { recordBatch } from "./batch";
 import { syncPresence } from "./membership";
+import { accept, refuse } from "./handling";
 import type { Member, RoomState } from "./model";
+import { isAway } from "./presence";
 import type { HandleContext, HandleResult } from "./result";
-
-const refuse = (room: RoomState, message: string, broadcast = false): HandleResult => ({
-  room,
-  error: { message },
-  broadcast,
-  emoji: null,
-});
-
-const accept = (touched: RoomState, game: RoomState["game"], events: GameEvent[], now: number): HandleResult => ({
-  room: syncPresence(recordBatch({ ...touched, game }, events), now),
-  error: null,
-  broadcast: true,
-  emoji: null,
-});
-
-const isPresent = (member: Member, now: number): boolean =>
-  member.connected && now - member.lastSeenAt < CONFIG.AWAY_AFTER_MS;
-
-const isAway = (member: Member, now: number): boolean => !isPresent(member, now) || member.awayAt !== null;
 
 const hostOnly = (touched: RoomState, member: Member, text: string, endedAway: boolean): HandleResult | null => {
   if (member.role === "player" && member.connected && member.seat !== null && member.seat === touched.game.host) {

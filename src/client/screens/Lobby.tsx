@@ -53,15 +53,6 @@ export function Lobby({ state, you, emojis, copied, showLink, onCopy, onStart, o
   );
 }
 
-export function GamePlaceholder({ state, you, emojis }: StageProps) {
-  return (
-    <div className="panel lobby-card">
-      <h2 className="card-title">Game screen comes in M7/M8</h2>
-      <PlayerStrip state={state} you={you} emojis={emojis} />
-    </div>
-  );
-}
-
 interface DockProps {
   conn: ConnState;
   showEmoji: boolean;

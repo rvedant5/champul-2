@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { attachConsoleErrors, assertWalkSamples, startWalkSampling, readWalkSamples } from "./helpers";
+import { cleanErrors } from "./common";
 
 test("dev board walk demos keep tokens visible", async ({ page }, testInfo) => {
   test.slow();
@@ -34,6 +35,6 @@ test("dev board walk demos keep tokens visible", async ({ page }, testInfo) => {
   await testInfo.attach("fps", { body: fpsText ?? "no fps text", contentType: "text/plain" });
   await testInfo.attach("dev-board-samples", { body: JSON.stringify({ count: samples.length }, null, 2), contentType: "application/json" });
 
-  const bad = errs.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e));
+  const bad = cleanErrors(errs, { socket: true });
   expect(bad, `console/page errors: ${bad.join("\n")}`).toEqual([]);
 });

@@ -1,4 +1,5 @@
-﻿import type { Coord, Seat } from "../../../shared/types";
+import type { Coord, Seat } from "../../../shared/types";
+import { idKey } from "../../../shared/ids";
 import type { EventBatch, PublicState } from "../../../shared/room/protocol";
 
 export type UnitKey = string;
@@ -20,7 +21,7 @@ export interface HoldJob {
 
 export type MotionJob = WalkJob | HoldJob;
 
-export const idKey = (ids: readonly string[]): UnitKey => [...ids].sort().join("|");
+export { idKey };
 
 export function planMotion(
   prev: PublicState | null,

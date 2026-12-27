@@ -1,4 +1,4 @@
-import { GOAL, HOME_OUTER_INDEX, INNER_RING, OUTER_RING, SEAT_COLOR_KEYS, outerCoord } from "../../shared/board";
+import { GOAL, HOME_OUTER_INDEX, INNER_RING, OUTER_RING, SEAT_COLOR_KEYS, outerCoord, sameCoord } from "../../shared/board";
 import type { Coord, Seat } from "../../shared/types";
 import type { Skin } from "../skin/skin";
 
@@ -8,16 +8,14 @@ export type TileKind =
   | { kind: "goal" }
   | { kind: "home"; seat: Seat };
 
-const same = (left: Coord, right: Coord): boolean => left[0] === right[0] && left[1] === right[1];
-
 export function tileKind(coord: Coord): TileKind {
-  if (same(coord, GOAL)) return { kind: "goal" };
+  if (sameCoord(coord, GOAL)) return { kind: "goal" };
 
   for (let index = 0; index < HOME_OUTER_INDEX.length; index += 1) {
-    if (same(coord, outerCoord(HOME_OUTER_INDEX[index]))) return { kind: "home", seat: index as Seat };
+    if (sameCoord(coord, outerCoord(HOME_OUTER_INDEX[index]))) return { kind: "home", seat: index as Seat };
   }
 
-  if (INNER_RING.some((inner) => same(coord, inner))) return { kind: "inner" };
+  if (INNER_RING.some((inner) => sameCoord(coord, inner))) return { kind: "inner" };
   return { kind: "outer" };
 }
 

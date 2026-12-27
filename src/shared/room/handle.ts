@@ -1,35 +1,16 @@
-import { CONFIG } from "../config";
 import { moveAction, rollAction } from "../engine/actions";
 import { declineMergeAction, mergeAction, splitAction } from "../engine/doubles";
-import type { GameEvent } from "../engine/events";
 import { startGame } from "../engine/game";
-import { recordBatch } from "./batch";
 import { handleEmoji } from "./emoji";
+import { accept, refuse } from "./handling";
 import { handleRematch, handleRemove, handleWaitMore } from "./handle-host";
-import { syncPresence, touch } from "./membership";
+import { touch } from "./membership";
 import type { Member, RoomState } from "./model";
+import { isAway } from "./presence";
 import type { ClientMessage } from "./protocol";
 import type { HandleContext, HandleResult } from "./result";
 
 export type { HandleContext, HandleError, HandleResult } from "./result";
-
-const isPresent = (member: Member, now: number): boolean =>
-  member.connected && now - member.lastSeenAt < CONFIG.AWAY_AFTER_MS;
-const wasAway = (member: Member, now: number): boolean => !isPresent(member, now) || member.awayAt !== null;
-
-const refuse = (room: RoomState, message: string, broadcast = false, choiceSeats?: HandleResult["error"] extends infer E ? (E extends { choiceSeats?: infer S } ? S : never) : never): HandleResult => ({
-  room,
-  error: choiceSeats === undefined ? { message } : { message, choiceSeats },
-  broadcast,
-  emoji: null,
-});
-
-const accept = (touched: RoomState, game: RoomState["game"], events: GameEvent[], now: number): HandleResult => ({
-  room: syncPresence(recordBatch({ ...touched, game }, events), now),
-  error: null,
-  broadcast: true,
-  emoji: null,
-});
 
 const spectatorMessage = (type: "roll" | "move" | "merge" | "split" | "declineMerge"): string => {
   switch (type) {
@@ -109,7 +90,7 @@ export function handleMessage(room: RoomState, session: string, msg: ClientMessa
   try {
     const touched = touch(room, session, ctx.now);
     const after = touched.members.find((candidate) => candidate.session === session) ?? member;
-    const endedAway = wasAway(member, ctx.now) && !wasAway(after, ctx.now);
+    const endedAway = isAway(member, ctx.now) && !isAway(after, ctx.now);
     return dispatch(after, msg, ctx, touched, endedAway);
   } catch (error) {
     console.error("Room message handling failed.", error);

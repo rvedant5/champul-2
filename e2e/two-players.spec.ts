@@ -1,9 +1,10 @@
-import { test, expect, type Browser } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { attachConsoleErrors, createRoomOnPage, confirmSeat, joinRoom, waitForLobby, startMatch, waitForPlay, actorPage } from "./helpers";
+import { DEFAULT_BASE, assertClean, ROOM_ERRORS } from "./common";
 
 test("two players can create, join, start, roll and move", async ({ browser, baseURL }) => {
   test.slow();
-  const base = baseURL ?? "https://champul2.champul.workers.dev";
+  const base = baseURL ?? DEFAULT_BASE;
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext();
   const pageA = await ctxA.newPage();
@@ -50,10 +51,7 @@ test("two players can create, join, start, roll and move", async ({ browser, bas
     await expect(pageA.locator("body")).not.toContainText("Game ended");
     await expect(pageB.locator("body")).not.toContainText("Game ended");
 
-    const badA = errsA.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-    const badB = errsB.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
-    expect(badA, `A console/page errors: ${badA.join("\n")}`).toEqual([]);
-    expect(badB, `B console/page errors: ${badB.join("\n")}`).toEqual([]);
+    assertClean([["A", errsA], ["B", errsB]], ROOM_ERRORS);
   } finally {
     await ctxA.close();
     await ctxB.close();

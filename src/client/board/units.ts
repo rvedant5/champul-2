@@ -1,4 +1,4 @@
-import { GOAL, SEAT_COLOR_KEYS } from "../../shared/board";
+import { GOAL, SEAT_COLOR_KEYS, coordKey } from "../../shared/board";
 import { tokenCoord } from "../../shared/engine/occupancy";
 import type { PublicState } from "../../shared/room/protocol";
 import type { Coord, Seat, Token } from "../../shared/types";
@@ -31,8 +31,6 @@ export interface GoalPile {
 interface Candidate extends BoardUnit {
   cell: Coord;
 }
-
-const cellKey = (coord: Coord): string => `${coord[0]},${coord[1]}`;
 
 function makeUnit(tokens: Token[], key: string, isDouble: boolean): BoardUnit | null {
   const first = tokens[0];
@@ -125,7 +123,7 @@ export function placeUnits(units: readonly BoardUnit[], turns: number): PlacedUn
   for (const unit of units) {
     if (unit.inGoal) continue;
     const cell = rotateCoord(unit.coord, turns);
-    const key = cellKey(cell);
+    const key = coordKey(cell);
     const group = groups.get(key) ?? [];
     group.push({ ...unit, cell });
     groups.set(key, group);

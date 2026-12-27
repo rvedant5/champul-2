@@ -1,5 +1,7 @@
-﻿import type { CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { EventBatch, PublicState } from "../../shared/room/protocol";
+import { sameCoord } from "../../shared/board";
+import { idKey } from "../../shared/ids";
 import type { Coord, Seat } from "../../shared/types";
 import { defaultSkin } from "../skin/skin";
 import { Slime } from "../ui/Slime";
@@ -39,9 +41,6 @@ interface Props {
   onJobFinished?: (job: RunningJob) => void;
 }
 
-const same = (a: Coord, b: Coord): boolean => a[0] === b[0] && a[1] === b[1];
-const idKey = (ids: readonly string[]): string => [...ids].sort().join("|");
-
 export function Board({
   state,
   viewSeat,
@@ -78,9 +77,9 @@ export function Board({
     for (let col = 0; col < 5; col += 1) {
       const source = unrotateCoord([row, col], turns);
       const kind = tileKind(source);
-      const isSelectable = interactive && selectable.some((coord) => same(coord, source));
-      const dest = interactive ? destinations.find((entry) => same(entry.cell, source)) : undefined;
-      const isPath = interactive && destinations.some((entry) => entry.path.some((coord) => same(coord, source)));
+      const isSelectable = interactive && selectable.some((coord) => sameCoord(coord, source));
+      const dest = interactive ? destinations.find((entry) => sameCoord(entry.cell, source)) : undefined;
+      const isPath = interactive && destinations.some((entry) => entry.path.some((coord) => sameCoord(coord, source)));
       const classes = [
         "board-tile",
         "pixel",

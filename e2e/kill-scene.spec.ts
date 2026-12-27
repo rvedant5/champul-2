@@ -1,8 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { attachConsoleErrors } from "./helpers";
-
-const cleanErrors = (errs: string[]): string[] =>
-  errs.filter((e) => !/favicon/i.test(e) && !/third-party/i.test(e) && !/WebSocket/i.test(e) && !/ERR_/.test(e));
+import { assertClean, ROOM_ERRORS } from "./common";
 
 interface KillSample {
   t: number;
@@ -90,7 +88,7 @@ test("kill scene lunges, victim ends on die last frame, dialog closes at ~1.7s",
     async () => victim.evaluate((el) => [el.getAttribute("data-source-row"), el.getAttribute("data-source-col")]),
     { timeout: 5000 },
   ).toEqual(["2", "4"]);
-  expect(cleanErrors(errs), `console/page errors: ${errs.join("\n")}`).toEqual([]);
+  assertClean([["page", errs]], ROOM_ERRORS);
 });
 
 test("tap skips the kill scene, leaves nothing visible and releases the victim home", async ({ page }) => {
@@ -131,7 +129,7 @@ test("tap skips the kill scene, leaves nothing visible and releases the victim h
   expect(Math.abs(after.x - home.x), "home center x").toBeLessThanOrEqual(2);
   expect(Math.abs(after.y - home.y), "home center y").toBeLessThanOrEqual(2);
 
-  expect(cleanErrors(errs), `console/page errors: ${errs.join("\n")}`).toEqual([]);
+  assertClean([["page", errs]], ROOM_ERRORS);
 });
 
 test("queued kills show at most one dialog and at most two toasts", async ({ page }) => {
@@ -155,7 +153,7 @@ test("queued kills show at most one dialog and at most two toasts", async ({ pag
   expect(maxDialogs).toBe(1);
   expect(maxToasts).toBeLessThanOrEqual(2);
   expect(maxToasts, "collapsed kills should produce toasts").toBe(2);
-  expect(cleanErrors(errs), `console/page errors: ${errs.join("\n")}`).toEqual([]);
+  assertClean([["page", errs]], ROOM_ERRORS);
 });
 
 test("goal demo shows sparkles briefly then clears them", async ({ page }) => {
@@ -167,5 +165,5 @@ test("goal demo shows sparkles briefly then clears them", async ({ page }) => {
   await expect(page.getByTestId("goal-sparkle").first()).toBeVisible({ timeout: 3000 });
   expect(await page.getByTestId("goal-sparkle").count()).toBeGreaterThanOrEqual(4);
   await expect(page.getByTestId("goal-sparkle")).toHaveCount(0, { timeout: 3000 });
-  expect(cleanErrors(errs), `console/page errors: ${errs.join("\n")}`).toEqual([]);
+  assertClean([["page", errs]], ROOM_ERRORS);
 });
