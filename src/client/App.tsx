@@ -13,6 +13,7 @@ import { useRoomSocket } from "./net/useRoomSocket";
 import { navigate } from "./router";
 import { screenFor, shouldAutoJoin } from "./screens/flow";
 import { LandingScreen } from "./screens/LandingScreen";
+import { LobbyScreen } from "./screens/LobbyScreen";
 import { normalizeCode, urlWithoutCreate } from "./screens/helpers";
 import { DevBoard } from "./screens/DevBoard";
 import { RoomPanel } from "./screens/RoomPanel";
@@ -212,6 +213,19 @@ export function App() {
     }
     return <BoardPlaceholder />;
   })();
+
+  if (screen === "room" && server && server.state.phase === "lobby") {
+    return (
+      <LobbyScreen
+        state={server.state} you={server.you} emojis={emojis} conn={net.conn}
+        lastEmojiAt={lastEmojiAt} confirmLeave={confirmLeave} copied={copied} showLink={showLink}
+        toast={toast} board={stage} onCopy={copyInvite}
+        onStart={() => send({ type: "start" })} onRemove={(seat) => send({ type: "remove", seat })}
+        onEmoji={sendEmoji} onAskLeave={() => setConfirmLeave(true)}
+        onCancelLeave={() => setConfirmLeave(false)} onConfirmLeave={leaveHome}
+      />
+    );
+  }
 
   const board = (
     <div className="board-frame panel">

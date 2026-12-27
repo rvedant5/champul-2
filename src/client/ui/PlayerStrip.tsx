@@ -12,11 +12,12 @@ interface Props {
   you: Viewer;
   emojis?: NetEmoji[];
   onRemove?: (seat: Seat) => void;
+  slimeScale?: number;
 }
 
 const PLACES = ["1st", "2nd", "3rd", "4th"] as const;
 
-export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
+export function PlayerStrip({ state, you, emojis = [], onRemove, slimeScale = 1 }: Props) {
   const cards = seatCards(state, you);
 
   return (
@@ -53,7 +54,7 @@ export function PlayerStrip({ state, you, emojis = [], onRemove }: Props) {
                 <span className="empty-label">Waiting for a player</span>
               ) : (
                 <>
-                  <Slime color={card.colorKey} anim="idle" scale={1} label={`${card.name} slime`} />
+                  <Slime color={card.colorKey} anim="idle" scale={slimeScale} label={`${card.name} slime`} />
                   <span className="player-name">{card.name}{card.isYou ? " (you)" : ""}</span>
                   <span className="badges">
                     {card.isHost ? <span className="mini-badge" data-testid="host-badge">HOST</span> : null}
