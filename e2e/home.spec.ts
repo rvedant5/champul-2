@@ -1,6 +1,48 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { attachConsoleErrors, gotoHome } from "./helpers";
 import { cleanErrors } from "./common";
+
+async function expectLandingFits(page: Page, label: string): Promise<void> {
+  const result = await page.evaluate(() => {
+    const fit = document.querySelector(".landing-fit");
+    if (!(fit instanceof HTMLElement)) return null;
+    const frame = fit.getBoundingClientRect();
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    const ids = ["name-input", "create-room", "join-code", "join-room", "app-version"];
+    const controls = ids.map((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!(el instanceof HTMLElement)) return { id, ok: false };
+      const box = el.getBoundingClientRect();
+      const ok = box.width > 0 && box.height > 0
+        && box.left >= -1 && box.top >= -1 && box.right <= viewW + 1 && box.bottom <= viewH + 1;
+      return { id, ok };
+    });
+    return {
+      scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+      scrollH: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+      viewW,
+      viewH,
+      frameLeft: frame.left,
+      frameTop: frame.top,
+      frameRight: frame.right,
+      frameBottom: frame.bottom,
+      controls,
+    };
+  });
+
+  expect(result, `landing layout missing at ${label}`).not.toBeNull();
+  if (!result) return;
+  expect(result.scrollW, `no horizontal scroll at ${label}`).toBeLessThanOrEqual(result.viewW + 1);
+  expect(result.scrollH, `no vertical scroll at ${label}`).toBeLessThanOrEqual(result.viewH + 1);
+  expect(result.frameLeft, `frame left at ${label}`).toBeGreaterThanOrEqual(-1);
+  expect(result.frameTop, `frame top at ${label}`).toBeGreaterThanOrEqual(-1);
+  expect(result.frameRight, `frame right at ${label}`).toBeLessThanOrEqual(result.viewW + 1);
+  expect(result.frameBottom, `frame bottom at ${label}`).toBeLessThanOrEqual(result.viewH + 1);
+  for (const control of result.controls) {
+    expect(control.ok, `${control.id} visible inside viewport at ${label}`).toBe(true);
+  }
+}
 
 test("landing loads with sprites and no console errors", async ({ page }) => {
   const errs = await attachConsoleErrors(page);
@@ -21,4 +63,18 @@ test("landing loads with sprites and no console errors", async ({ page }) => {
   }
   const bad = cleanErrors(errs);
   expect(bad, `console/page errors: ${bad.join("\n")}`).toEqual([]);
+});
+
+test("landing fits phone viewports without scrolling", async ({ page }) => {
+  const viewports = [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+    { width: 667, height: 375 },
+    { width: 568, height: 320 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    await gotoHome(page);
+    await expectLandingFits(page, `${viewport.width}x${viewport.height}`);
+  }
 });

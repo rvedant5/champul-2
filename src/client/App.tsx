@@ -12,7 +12,7 @@ import { clearSession, loadName, loadSession, saveName } from "./net/session";
 import { useRoomSocket } from "./net/useRoomSocket";
 import { navigate } from "./router";
 import { screenFor, shouldAutoJoin } from "./screens/flow";
-import { HomePanel } from "./screens/HomePanel";
+import { LandingScreen } from "./screens/LandingScreen";
 import { normalizeCode, urlWithoutCreate } from "./screens/helpers";
 import { DevBoard } from "./screens/DevBoard";
 import { RoomPanel } from "./screens/RoomPanel";
@@ -174,6 +174,20 @@ export function App() {
 
   if (route.name === "devboard") return <DevBoard />;
 
+  if (screen === "home") {
+    return (
+      <LandingScreen
+        name={name}
+        joinCode={joinCode}
+        joinHint={joinHint}
+        onName={setName}
+        onJoinCode={(value) => { setJoinCode(normalizeCode(value)); setJoinHint(null); }}
+        onCreate={() => navigate(`/r/${randomCode()}?create=1`)}
+        onJoin={() => startJoin(joinCode)}
+      />
+    );
+  }
+
   const stage = (() => {
     if (screen === "room" && server) {
       const boardState = server.state.phase === "lobby" ? previewState(server.state) : server.state;
@@ -207,19 +221,7 @@ export function App() {
   );
 
   let panel = null;
-  if (screen === "home") {
-    panel = (
-      <HomePanel
-        name={name}
-        joinCode={joinCode}
-        joinHint={joinHint}
-        onName={setName}
-        onJoinCode={(value) => { setJoinCode(normalizeCode(value)); setJoinHint(null); }}
-        onCreate={() => navigate(`/r/${randomCode()}?create=1`)}
-        onJoin={() => startJoin(joinCode)}
-      />
-    );
-  } else if (screen === "notfound") {
+  if (screen === "notfound") {
     panel = <NotFoundPanel onHome={() => navigate("/")} />;
   } else if (screen === "choose" && roomCode) {
     panel = (

@@ -154,9 +154,6 @@
 .status-line { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-light); background: rgba(0,0,0,0.2); font-size: 0.8rem; }
 
-.feature-list { margin: 0; padding-left: 1.1rem; color: var(--text-muted); }
-.feature-list li { margin: 4px 0; }
-
 .slime-row { display: flex; gap: var(--space-3); align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: var(--space-2) 0; }
 .slime { display: inline-block; overflow: hidden; position: relative; flex: 0 0 auto; background-color: transparent; }
 .slime-loading { background-color: var(--slime-placeholder); border-radius: 40% 40% 45% 45%; }
