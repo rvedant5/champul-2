@@ -52,10 +52,10 @@
 }
 
 .landing-option-description {
-  margin: 5px 0 8px;
+  margin: 6px 0 10px;
   color: var(--landing-text-secondary);
   font-size: 12.5px;
-  line-height: 1.38;
+  line-height: 1.42;
 }
 
 .landing-field {

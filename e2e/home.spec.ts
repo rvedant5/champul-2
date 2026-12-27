@@ -65,6 +65,23 @@ test("landing loads with sprites and no console errors", async ({ page }) => {
   expect(bad, `console/page errors: ${bad.join("\n")}`).toEqual([]);
 });
 
+test("landing header holds player name and settings, hero holds brand and sample copy", async ({ page }) => {
+  await gotoHome(page);
+  const header = page.locator(".landing-header");
+  const name = header.getByTestId("name-input");
+  await expect(name).toBeVisible();
+  await name.fill("Host");
+  await expect(name).toHaveValue("Host");
+  await expect(header.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expect(page.locator(".landing-title")).toHaveText("CHAMPUL");
+  await expect(page.locator(".landing-tagline")).toContainText("Challenge your friends.");
+  await expect(page.locator(".landing-tagline")).toContainText("Make your move. Claim victory.");
+  await expect(page.locator(".landing-option-create input")).toHaveCount(0);
+  await expect(page.locator(".landing-option-create .landing-option-description")).toHaveText(
+    "Start a new room and invite your friends to join the battle.",
+  );
+});
+
 test("landing fits phone viewports without scrolling", async ({ page }) => {
   const viewports = [
     { width: 390, height: 844 },

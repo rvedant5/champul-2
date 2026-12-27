@@ -33,29 +33,60 @@ export function LandingScreen({ name, joinCode, joinHint, onName, onJoinCode, on
         <div className="landing-fit" ref={fitRef}>
           <main className="landing-card">
             <header className="landing-header">
-              <div className="landing-brand">
-                <span className="landing-brand-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="3" y="3" width="8" height="8" rx="2" />
-                    <rect x="13" y="3" width="8" height="8" rx="2" opacity="0.55" />
-                    <rect x="3" y="13" width="8" height="8" rx="2" opacity="0.55" />
-                    <rect x="13" y="13" width="8" height="8" rx="2" />
-                  </svg>
-                </span>
-                <span className="landing-brand-name">CHAMPUL</span>
-              </div>
+              <label className="landing-player">
+                <input
+                  className="landing-player-input"
+                  data-testid="name-input"
+                  value={name}
+                  onChange={(event) => onName(event.target.value)}
+                  maxLength={20}
+                  placeholder="Player name"
+                  aria-label="Your name"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                />
+                <svg
+                  className="landing-player-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </label>
+              <button type="button" className="landing-settings" aria-label="Settings" title="Settings">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                </svg>
+              </button>
             </header>
 
             <section className="landing-hero">
               <p className="landing-eyebrow">THE RACE STARTS HERE</p>
-              <h1 className="landing-title">LET&apos;S <span>PLAY</span></h1>
+              <h1 className="landing-title">CHAMPUL</h1>
               <p className="landing-tagline">
-                Roll the shells. Race your slimes.<br />
-                Get everyone home.
+                Challenge your friends.<br />
+                Make your move. Claim victory.
               </p>
               <div className="landing-pieces">
                 {PIECE_COLORS.map((color) => (
-                  <div key={color} className={`landing-piece landing-piece-${color}`}>
+                  <div key={color} className="landing-piece">
                     <Slime color={color} anim="idle" scale={1.6} />
                   </div>
                 ))}
@@ -71,20 +102,9 @@ export function LandingScreen({ name, joinCode, joinHint, onName, onJoinCode, on
                 </span>
                 <h2 className="landing-option-title">Create a new game</h2>
               </div>
-              <p className="landing-option-description">Start a new room and invite your friends to join.</p>
-              <label className="landing-field">
-                <span className="landing-label">Your name</span>
-                <input
-                  className="landing-input"
-                  data-testid="name-input"
-                  value={name}
-                  onChange={(event) => onName(event.target.value)}
-                  maxLength={20}
-                  placeholder="Guest"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                />
-              </label>
+              <p className="landing-option-description">
+                Start a new room and invite your friends to join the battle.
+              </p>
               <button type="button" className="landing-btn landing-btn-primary" data-testid="create-room" onClick={onCreate}>
                 CREATE ROOM
               </button>
