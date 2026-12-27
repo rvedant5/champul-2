@@ -1,4 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../shared/config";
 import { initialNet, reduce } from "./reducer";
 import type { ServerMessage } from "../../shared/room/protocol";
 
@@ -36,16 +37,20 @@ describe("net reducer", () => {
     expect(s.snap).toBe(false);
   });
 
-  it("stores errors and emoji and clears emoji by id", () => {
+  it("stores errors and prunes expired emoji on arrival", () => {
     let s = reduce(initialNet, { type: "server_message", message: { type: "error", message: "Nope" }, now: 1 });
     expect(s.error?.message).toBe("Nope");
     s = reduce(s, { type: "error_dismissed" });
     expect(s.error).toBeNull();
-    s = reduce(s, { type: "server_message", message: { type: "emoji", seat: 0, id: 2 }, now: 5 });
+    s = reduce(s, { type: "server_message", message: { type: "emoji", seat: 0, id: 2 }, now: 1000 });
     expect(s.emojis).toHaveLength(1);
-    const id = s.emojis[0].id;
-    s = reduce(s, { type: "emoji_expired", id });
-    expect(s.emojis).toHaveLength(0);
+    const ttl = CONFIG.EMOJI_BUBBLE_MS;
+    const kept = reduce(s, { type: "server_message", message: { type: "emoji", seat: 1, id: 3 }, now: 1000 + ttl - 1 });
+    expect(kept.emojis.map((e) => e.seat)).toEqual([0, 1]);
+    const pruned = reduce(kept, { type: "server_message", message: { type: "emoji", seat: 0, id: 4 }, now: 1000 + ttl });
+    expect(pruned.emojis.map((e) => e.emoji)).toEqual([3, 4]);
+    expect(pruned.emojis[0]?.at).toBe(1000 + ttl - 1);
+    expect(pruned.emojiSeq).toBe(3);
   });
 
   it("maps close codes to terminal/refused/replaced/reconnecting", () => {

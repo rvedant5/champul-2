@@ -1,4 +1,5 @@
-﻿import type { EventBatch, PublicState, ServerMessage, Viewer } from "../../shared/room/protocol";
+﻿import { CONFIG } from "../../shared/config";
+import type { EventBatch, PublicState, ServerMessage, Viewer } from "../../shared/room/protocol";
 import type { Seat } from "../../shared/types";
 
 export type ConnState = "idle" | "connecting" | "open" | "reconnecting" | "closed";
@@ -45,7 +46,6 @@ export type NetAction =
   | { type: "socket_gave_up" }
   | { type: "server_message"; message: ServerMessage; now: number }
   | { type: "error_dismissed" }
-  | { type: "emoji_expired"; id: number }
   | { type: "reset" };
 
 export const initialNet: ClientNet = {
@@ -86,8 +86,6 @@ export function reduce(state: ClientNet, action: NetAction): ClientNet {
       return { ...state, conn: "open" };
     case "error_dismissed":
       return { ...state, error: null };
-    case "emoji_expired":
-      return { ...state, emojis: state.emojis.filter((e) => e.id !== action.id) };
     case "reset":
       return { ...initialNet };
     case "socket_gave_up":
@@ -135,9 +133,10 @@ export function reduce(state: ClientNet, action: NetAction): ClientNet {
       }
       if (msg.type === "emoji") {
         const id = state.emojiSeq + 1;
+        const live = state.emojis.filter((emoji) => action.now - emoji.at < CONFIG.EMOJI_BUBBLE_MS);
         return {
           ...state,
-          emojis: [...state.emojis, { id, seat: msg.seat, emoji: msg.id, at: action.now }],
+          emojis: [...live, { id, seat: msg.seat, emoji: msg.id, at: action.now }],
           emojiSeq: id,
         };
       }

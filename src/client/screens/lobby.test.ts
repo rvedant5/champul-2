@@ -7,6 +7,7 @@ import {
   canRemove,
   canStart,
   emojiCooldownLeft,
+  nextBubbleDelay,
   pruneBubbles,
   seatCards,
   startHint,
@@ -91,6 +92,14 @@ describe("lobby view model", () => {
     expect(pruneBubbles(list, 2500, 600)).toEqual([bubble(3, 2000)]);
     expect(pruneBubbles(list, 4000, 3000)).toEqual([bubble(2, 1500), bubble(3, 2000)]);
     expect(pruneBubbles(list, 0, 3000)).toEqual(list);
+  });
+
+  it("finds the delay until the earliest live bubble expires", () => {
+    const list = [bubble(1, 1000), bubble(2, 1500), bubble(3, 2000)];
+    expect(nextBubbleDelay(list, 0, 500)).toBe(1500);
+    expect(nextBubbleDelay(list, 2400, 500)).toBe(100);
+    expect(nextBubbleDelay(list, 2500, 500)).toBeNull();
+    expect(nextBubbleDelay([], 2500, 500)).toBeNull();
   });
 
   it("counts down the emoji cooldown from CONFIG", () => {

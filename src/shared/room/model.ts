@@ -23,6 +23,8 @@ export interface RoomState {
   code: string;
   game: Game;
   members: Member[];
+  /** Names of seats removed mid-game, so their cards keep showing who they were. */
+  removedNames: Partial<Record<Seat, string>>;
   eventSeq: number;
   lastEvents: EventBatch | null;
   lastRoll: Roll | null;
@@ -30,5 +32,5 @@ export interface RoomState {
 
 /** A fresh room with an empty lobby game and nobody in it. */
 export function createRoomState(code: string): RoomState {
-  return { code, game: createGame(code), members: [], eventSeq: 0, lastEvents: null, lastRoll: null };
+  return { code, game: createGame(code), members: [], removedNames: {}, eventSeq: 0, lastEvents: null, lastRoll: null };
 }

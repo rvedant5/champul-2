@@ -11,4 +11,5 @@ export const CONFIG = {
   ROOM_GRACE_MS: 60000,
   EMOJI_COUNT: 6,
   EMOJI_MIN_GAP_MS: 2000,
+  EMOJI_BUBBLE_MS: 3000,
 } as const;

@@ -46,12 +46,12 @@ const spectatorMessage = (type: "roll" | "move" | "merge" | "split" | "declineMe
   }
 };
 
-const dispatch = (room: RoomState, member: Member, msg: ClientMessage, ctx: HandleContext, touched: RoomState, endedAway: boolean): HandleResult => {
+const dispatch = (member: Member, msg: ClientMessage, ctx: HandleContext, touched: RoomState, endedAway: boolean): HandleResult => {
   switch (msg.type) {
     case "ping":
       return { room: touched, error: null, broadcast: endedAway, emoji: null };
     case "start": {
-      if (member.role !== "player" || member.seat === null || member.seat !== room.game.host) {
+      if (member.role !== "player" || member.seat === null || member.seat !== touched.game.host) {
         return refuse(touched, "Only the host can start the match.", endedAway);
       }
       const started = startGame(touched.game, ctx.int);
@@ -69,34 +69,34 @@ const dispatch = (room: RoomState, member: Member, msg: ClientMessage, ctx: Hand
       const seat = member.seat;
       if (msg.type === "roll") {
         const result = rollAction(touched.game, seat, ctx.bits);
-        if (!result.ok) return refuse(room, result.error, false, result.choiceSeats);
+        if (!result.ok) return refuse(touched, result.error, false, result.choiceSeats);
         return accept(touched, result.game, result.events, ctx.now);
       }
       if (msg.type === "move") {
         const result = moveAction(touched.game, seat, { bankIndex: msg.bankIndex, tokenIds: msg.tokenIds, captureSeat: msg.captureSeat });
-        if (!result.ok) return refuse(room, result.error, false, result.choiceSeats);
+        if (!result.ok) return refuse(touched, result.error, false, result.choiceSeats);
         return accept(touched, result.game, result.events, ctx.now);
       }
       if (msg.type === "merge") {
         const result = mergeAction(touched.game, seat, msg.tokenIds);
-        if (!result.ok) return refuse(room, result.error, false, result.choiceSeats);
+        if (!result.ok) return refuse(touched, result.error, false, result.choiceSeats);
         return accept(touched, result.game, result.events, ctx.now);
       }
       if (msg.type === "split") {
         const result = splitAction(touched.game, seat, msg.tokenIds);
-        if (!result.ok) return refuse(room, result.error, false, result.choiceSeats);
+        if (!result.ok) return refuse(touched, result.error, false, result.choiceSeats);
         return accept(touched, result.game, result.events, ctx.now);
       }
       const result = declineMergeAction(touched.game, seat);
-      if (!result.ok) return refuse(room, result.error, false, result.choiceSeats);
+      if (!result.ok) return refuse(touched, result.error, false, result.choiceSeats);
       return accept(touched, result.game, result.events, ctx.now);
     }
     case "remove":
-      return handleRemove(room, member, msg.seat, touched, ctx, endedAway);
+      return handleRemove(touched, member, msg.seat, ctx, endedAway);
     case "waitMore":
-      return handleWaitMore(room, member, msg.seat, touched, ctx, endedAway);
+      return handleWaitMore(touched, member, msg.seat, ctx, endedAway);
     case "rematch":
-      return handleRematch(room, member, touched, ctx, endedAway);
+      return handleRematch(touched, member, ctx, endedAway);
     case "emoji":
       return handleEmoji(member, touched, msg.id, ctx.now, endedAway);
   }
@@ -110,7 +110,7 @@ export function handleMessage(room: RoomState, session: string, msg: ClientMessa
     const touched = touch(room, session, ctx.now);
     const after = touched.members.find((candidate) => candidate.session === session) ?? member;
     const endedAway = wasAway(member, ctx.now) && !wasAway(after, ctx.now);
-    return dispatch(room, member, msg, ctx, touched, endedAway);
+    return dispatch(after, msg, ctx, touched, endedAway);
   } catch (error) {
     console.error("Room message handling failed.", error);
     return refuse(room, "Something went wrong.");

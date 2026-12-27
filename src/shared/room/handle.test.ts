@@ -46,6 +46,7 @@ const lobby = (seats: readonly Seat[]): RoomState => {
     code: "ABCD",
     game: { ...game, host: seats[0] ?? null },
     members: seats.map(seatMember),
+    removedNames: {},
     eventSeq: 0,
     lastEvents: null,
     lastRoll: null,
@@ -164,12 +165,12 @@ describe("handleMessage", () => {
     expect(result.broadcast).toBe(false);
   });
 
-  it("uses the session seat and leaves the room untouched on an engine refusal", () => {
+  it("uses the session seat and leaves the game untouched on an engine refusal", () => {
     const room = playing([0, 1]);
     const result = handleMessage(room, "s-1", { type: "roll" }, ctx());
 
     expect(result.error?.message).toBe("It is not that seat's turn.");
-    expect(result.room).toBe(room);
+    expect(result.room.game).toBe(room.game);
     expect(result.room.eventSeq).toBe(0);
     expect(result.broadcast).toBe(false);
   });
@@ -199,7 +200,7 @@ describe("handleMessage", () => {
     const result = handleMessage(room, "s-0", { type: "move", bankIndex: 0, tokenIds: ["9-9"] }, ctx());
 
     expect(result.error).toEqual({ message: "That move is not legal." });
-    expect(result.room).toBe(room);
+    expect(result.room.game).toBe(room.game);
     expect(result.broadcast).toBe(false);
   });
 
@@ -213,7 +214,7 @@ describe("handleMessage", () => {
 
     const asked = handleMessage(room, "s-0", { type: "move", bankIndex: 0, tokenIds: ["0-0"] }, ctx());
     expect(asked.error).toEqual({ message: "Choose which opponent to cut.", choiceSeats: [1, 2] });
-    expect(asked.room).toBe(room);
+    expect(asked.room.game).toBe(room.game);
     expect(asked.broadcast).toBe(false);
 
     const done = handleMessage(room, "s-0", { type: "move", bankIndex: 0, tokenIds: ["0-0"], captureSeat: 1 }, ctx());

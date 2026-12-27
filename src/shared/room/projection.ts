@@ -18,11 +18,12 @@ const isAway = (member: Member, now: number): boolean =>
 
 const publicPlayer = (room: RoomState, player: Player, now: number): PublicPlayer => {
   const member = memberForSeat(room, player.seat);
+  const removedName = player.removed ? room.removedNames[player.seat] : undefined;
 
   return {
     seat: player.seat,
-    name: member === undefined ? "Guest" : member.name,
-    away: member === undefined ? !player.connected : isAway(member, now),
+    name: member?.name ?? removedName ?? "Guest",
+    away: player.removed ? false : member === undefined ? !player.connected : isAway(member, now),
     unlockedGate: player.unlockedGate,
     rollBank: player.rollBank.map((entry) => ({ value: entry.value, bonus: isBonus(entry.value) })),
     pendingRolls: player.pendingRolls,

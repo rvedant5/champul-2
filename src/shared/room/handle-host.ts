@@ -28,15 +28,15 @@ const isPresent = (member: Member, now: number): boolean =>
 
 const isAway = (member: Member, now: number): boolean => !isPresent(member, now) || member.awayAt !== null;
 
-const hostOnly = (room: RoomState, member: Member, text: string, touched: RoomState, endedAway: boolean): HandleResult | null => {
-  if (member.role === "player" && member.connected && member.seat !== null && member.seat === room.game.host) {
+const hostOnly = (touched: RoomState, member: Member, text: string, endedAway: boolean): HandleResult | null => {
+  if (member.role === "player" && member.connected && member.seat !== null && member.seat === touched.game.host) {
     return null;
   }
   return refuse(touched, text, endedAway);
 };
 
-export function handleRemove(room: RoomState, member: Member, targetSeat: Seat, touched: RoomState, ctx: HandleContext, endedAway: boolean): HandleResult {
-  const denied = hostOnly(room, member, "Only the host can remove a player.", touched, endedAway);
+export function handleRemove(touched: RoomState, member: Member, targetSeat: Seat, ctx: HandleContext, endedAway: boolean): HandleResult {
+  const denied = hostOnly(touched, member, "Only the host can remove a player.", endedAway);
   if (denied !== null) return denied;
 
   if (targetSeat === member.seat) return refuse(touched, "You cannot remove yourself.", endedAway);
@@ -45,11 +45,11 @@ export function handleRemove(room: RoomState, member: Member, targetSeat: Seat, 
   if (target === undefined) return refuse(touched, "Only an away player can be removed.", endedAway);
   if (!isAway(target, ctx.now)) return refuse(touched, "Only an away player can be removed.", endedAway);
 
-  if (room.game.phase === "finished") return refuse(touched, "The game is not in progress.", endedAway);
+  if (touched.game.phase === "finished") return refuse(touched, "The game is not in progress.", endedAway);
 
   const withoutTarget = { ...touched, members: touched.members.filter((candidate) => candidate.session !== target.session) };
 
-  if (room.game.phase === "lobby") {
+  if (touched.game.phase === "lobby") {
     const removed = removePlayer(withoutTarget.game, targetSeat);
     if (!removed.ok) return refuse(touched, removed.error, endedAway);
     return accept(withoutTarget, removed.game, [{ type: "remove", seat: targetSeat }], ctx.now);
@@ -61,14 +61,15 @@ export function handleRemove(room: RoomState, member: Member, targetSeat: Seat, 
   }
 
   const result = removeFromGame(withoutTarget.game, targetSeat);
-  return accept(withoutTarget, result.game, result.events, ctx.now);
+  const removedNames = { ...touched.removedNames, [targetSeat]: target.name };
+  return accept({ ...withoutTarget, removedNames }, result.game, result.events, ctx.now);
 }
 
-export function handleWaitMore(room: RoomState, member: Member, targetSeat: Seat, touched: RoomState, ctx: HandleContext, endedAway: boolean): HandleResult {
-  const denied = hostOnly(room, member, "Only the host can keep waiting for a player.", touched, endedAway);
+export function handleWaitMore(touched: RoomState, member: Member, targetSeat: Seat, ctx: HandleContext, endedAway: boolean): HandleResult {
+  const denied = hostOnly(touched, member, "Only the host can keep waiting for a player.", endedAway);
   if (denied !== null) return denied;
 
-  if (room.game.phase !== "playing") return refuse(touched, "The game is not in progress.", endedAway);
+  if (touched.game.phase !== "playing") return refuse(touched, "The game is not in progress.", endedAway);
 
   const target = touched.members.find((candidate) => candidate.role === "player" && candidate.seat === targetSeat);
   if (target === undefined || !isAway(target, ctx.now)) {
@@ -81,16 +82,16 @@ export function handleWaitMore(room: RoomState, member: Member, targetSeat: Seat
   return { room: syncPresence({ ...touched, members }, ctx.now), error: null, broadcast: true, emoji: null };
 }
 
-export function handleRematch(room: RoomState, member: Member, touched: RoomState, ctx: HandleContext, endedAway: boolean): HandleResult {
-  const denied = hostOnly(room, member, "Only the host can start a rematch.", touched, endedAway);
+export function handleRematch(touched: RoomState, member: Member, ctx: HandleContext, endedAway: boolean): HandleResult {
+  const denied = hostOnly(touched, member, "Only the host can start a rematch.", endedAway);
   if (denied !== null) return denied;
 
-  if (room.game.phase !== "finished") return refuse(touched, "The match is not finished yet.", endedAway);
+  if (touched.game.phase !== "finished") return refuse(touched, "The match is not finished yet.", endedAway);
 
-  const nextGame = rematch(room.game, ctx.int);
+  const nextGame = rematch(touched.game, ctx.int);
   const remainingSeats = new Set(nextGame.players.map((player) => player.seat));
   const members = touched.members.filter((candidate) => candidate.role !== "player" || (candidate.seat !== null && remainingSeats.has(candidate.seat)));
-  const base: RoomState = { ...touched, game: nextGame, members, lastRoll: null };
+  const base: RoomState = { ...touched, game: nextGame, members, removedNames: {}, lastRoll: null };
 
   const events: GameEvent[] = nextGame.phase === "playing" && nextGame.turn !== null ? [{ type: "turn", seat: nextGame.turn }] : [];
   return accept(base, nextGame, events, ctx.now);

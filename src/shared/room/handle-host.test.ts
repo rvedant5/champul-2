@@ -20,7 +20,7 @@ const lobby = (seats: readonly Seat[]): RoomState => {
     if (!added.ok) throw new Error(added.error);
     game = added.game;
   }
-  return { code: "ABCD", game: { ...game, host: seats[0] ?? null }, members: seats.map(seatMember), eventSeq: 0, lastEvents: null, lastRoll: null };
+  return { code: "ABCD", game: { ...game, host: seats[0] ?? null }, members: seats.map(seatMember), removedNames: {}, eventSeq: 0, lastEvents: null, lastRoll: null };
 };
 
 const playing = (seats: readonly Seat[]): RoomState => {
@@ -43,6 +43,11 @@ const away = (room: RoomState, session: string, since = NOW - CONFIG.AWAY_AFTER_
     ...room.game,
     players: room.game.players.map((player) => `s-${player.seat}` === session ? { ...player, connected: false } : player),
   },
+});
+
+const stale = (room: RoomState, session: string, since = NOW - CONFIG.AWAY_AFTER_MS): RoomState => ({
+  ...room,
+  members: room.members.map((member) => member.session === session ? { ...member, lastSeenAt: since } : member),
 });
 
 const ctx = (overrides: Partial<HandleContext> = {}): HandleContext => ({ now: NOW, bits: { bit: () => false } as RandomBits, int: () => 0, ...overrides });
@@ -94,6 +99,9 @@ describe("host commands", () => {
     expect(result.room.game.phase).toBe("playing");
     expect(result.room.game.turn).toBe(2);
     expect(result.room.lastEvents?.events.some((e) => e.type === "turn" && e.seat === 2)).toBe(true);
+    expect(result.room.removedNames).toEqual({ 0: "P0" });
+    const view = projectState(result.room, "s-1", NOW);
+    expect(view?.state.players[0]).toMatchObject({ name: "P0", away: false, removed: true });
   });
 
   it("ends the game when removal leaves one survivor", () => {
@@ -125,11 +133,12 @@ describe("host commands", () => {
     expect(handleMessage(playingRoom, "s-0", { type: "rematch" }, ctx()).error?.message).toBe("The match is not finished yet.");
 
     const done = finished([0, 1, 3]);
-    const removedRoom: RoomState = { ...done, game: { ...done.game, players: done.game.players.map((p) => p.seat === 3 ? { ...p, removed: true, place: null } : p) } };
+    const removedRoom: RoomState = { ...done, removedNames: { 3: "P3" }, game: { ...done.game, players: done.game.players.map((p) => p.seat === 3 ? { ...p, removed: true, place: null } : p) } };
     const result = handleMessage(removedRoom, "s-0", { type: "rematch" }, ctx({ int: () => 1 }));
     expect(result.error).toBeNull();
     expect(result.broadcast).toBe(true);
     expect(result.room.eventSeq).toBe(1);
+    expect(result.room.removedNames).toEqual({});
     expect(result.room.game.phase).toBe("playing");
     expect(result.room.game.host).toBe(0); // host kept
     expect(result.room.game.players.map((p) => p.seat)).toEqual([0, 1]); // removed dropped
@@ -142,10 +151,11 @@ describe("host commands", () => {
 
   it("rematch falls back to lobby when fewer than 2 remain", () => {
     const done = finished([0, 1]);
-    const oneLeft: RoomState = { ...done, game: { ...done.game, players: done.game.players.map((p) => p.seat === 1 ? { ...p, removed: true, place: null } : p) } };
+    const oneLeft: RoomState = { ...done, removedNames: { 1: "P1" }, game: { ...done.game, players: done.game.players.map((p) => p.seat === 1 ? { ...p, removed: true, place: null } : p) } };
     const result = handleMessage(oneLeft, "s-0", { type: "rematch" }, ctx());
     expect(result.error).toBeNull();
     expect(result.room.game.phase).toBe("lobby");
+    expect(result.room.removedNames).toEqual({});
     expect(result.room.game.turn).toBeNull();
     expect(result.room.game.players.map((p) => p.seat)).toEqual([0]);
     expect(result.room.members.map((m) => m.seat)).toEqual([0]);
@@ -160,6 +170,35 @@ describe("host commands", () => {
     handleMessage(room, "s-0", { type: "rematch" }, ctx());
     handleMessage(away(playing([0, 1]), "s-1", NOW - CONFIG.REMOVE_PROMPT_AFTER_MS), "s-0", { type: "remove", seat: 1 }, ctx());
     expect(room).toEqual(before);
+  });
+});
+
+describe("touch before authorization", () => {
+  it("lets the player promoted to host by touch start the match", () => {
+    const result = handleMessage(stale(lobby([0, 1]), "s-0"), "s-1", { type: "start" }, ctx());
+    expect(result.error).toBeNull();
+    expect(result.broadcast).toBe(true);
+    expect(result.room.game.phase).toBe("playing");
+    expect(result.room.game.host).toBe(1);
+  });
+
+  it("lets the promoted host remove the stale old host", () => {
+    const result = handleMessage(stale(lobby([0, 1]), "s-0"), "s-1", { type: "remove", seat: 0 }, ctx());
+    expect(result.error).toBeNull();
+    expect(result.room.members.map((member) => member.session)).toEqual(["s-1"]);
+    expect(result.room.game.players.map((player) => player.seat)).toEqual([1]);
+    expect(result.room.game.host).toBe(1);
+  });
+
+  it("keeps the touch and host handover when an action is refused", () => {
+    const room = stale(playing([0, 1]), "s-0");
+    const result = handleMessage(room, "s-1", { type: "roll" }, ctx());
+    expect(result.error?.message).toBe("It is not that seat's turn.");
+    expect(result.broadcast).toBe(false);
+    expect(result.room).not.toBe(room);
+    expect(result.room.game.host).toBe(1);
+    expect(result.room.members.find((member) => member.session === "s-1")?.lastSeenAt).toBe(NOW);
+    expect(result.room.game.players.find((player) => player.seat === 0)?.connected).toBe(false);
   });
 });
 

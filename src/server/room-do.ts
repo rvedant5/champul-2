@@ -136,9 +136,15 @@ export class RoomDO {
   }
 
   private onClose(socket: WebSocket): void {
+    this.dropSocket(socket);
+  }
+
+  /** Forget one socket and apply the room effect of losing it (close event or failed send). */
+  private dropSocket(socket: WebSocket, closeCode?: number, reason?: string): void {
     const session = this.sockets.get(socket);
-    if (session === undefined) return;
     this.sockets.delete(socket);
+    if (closeCode !== undefined) this.close(socket, closeCode, reason ?? "");
+    if (session === undefined) return;
 
     if (this.room === null) {
       this.stopSweeperIfEmpty();
@@ -148,7 +154,7 @@ export class RoomDO {
     const now = Date.now();
     this.room = leaveRoom(this.room, session, now);
     if (this.sockets.size === 0) {
-      // Grace period: keep room so a lone player can refresh/reconnect.
+      // Grace period: keep the room so a lone player can refresh or reconnect.
       this.ensureSweeper();
       return;
     }
@@ -170,7 +176,7 @@ export class RoomDO {
       this.broadcastState(now, null);
     }
 
-    if (this.room.members.length > 0 && shouldEndRoom(this.room, now)) {
+    if (shouldEndRoom(this.room, now)) {
       this.endRoom(ENDED_REASON);
     }
   }
@@ -218,8 +224,7 @@ export class RoomDO {
       socket.send(JSON.stringify(message));
     } catch (error) {
       console.error("WebSocket send failed; dropping socket.", error);
-      this.sockets.delete(socket);
-      this.close(socket, 1011, "error");
+      this.dropSocket(socket, 1011, "error");
     }
   }
 

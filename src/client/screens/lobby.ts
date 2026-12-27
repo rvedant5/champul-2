@@ -68,6 +68,17 @@ export function pruneBubbles<T extends Bubble>(list: readonly T[], now: number, 
   return list.filter((bubble) => now - bubble.at < ttlMs);
 }
 
+/** Milliseconds until the first live bubble expires, or null when none are live. */
+export function nextBubbleDelay(list: readonly Bubble[], now: number, ttlMs: number): number | null {
+  let soonest: number | null = null;
+  for (const bubble of list) {
+    const left = bubble.at + ttlMs - now;
+    if (left <= 0) continue;
+    if (soonest === null || left < soonest) soonest = left;
+  }
+  return soonest;
+}
+
 export function emojiCooldownLeft(lastSentAt: number | null | undefined, now: number): number {
   if (lastSentAt === null || lastSentAt === undefined) return 0;
   return Math.max(0, CONFIG.EMOJI_MIN_GAP_MS - (now - lastSentAt));

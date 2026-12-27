@@ -25,6 +25,7 @@ const roomOf = (game: Game, members: Member[]): RoomState => ({
   code: game.code,
   game,
   members,
+  removedNames: {},
   eventSeq: 0,
   lastEvents: null,
   lastRoll: null,
@@ -280,6 +281,33 @@ describe("projectState", () => {
     expect(state.players[3]).toBeNull();
     expect(state.tokens).toHaveLength(4);
     expect(state.tokens.every((token) => token.seat === 0)).toBe(true);
+  });
+
+  it("keeps a removed player's stored name and shows them as not away", () => {
+    const game = playingGame([0, 1]);
+    const removed: Game = {
+      ...game,
+      players: game.players.map((player) =>
+        player.seat === 1
+          ? {
+              ...player,
+              removed: true,
+              connected: false,
+              tokens: player.tokens.map(
+                (token): Token => ({ ...token, zone: "removed", unitId: null }),
+              ),
+            }
+          : player,
+      ),
+    };
+    const room: RoomState = {
+      ...roomOf(removed, [member({ session: "s-red", name: "Red", role: "player", seat: 0 })]),
+      removedNames: { 1: "Blue" },
+    };
+
+    const { state } = project(room, "s-red");
+
+    expect(state.players[1]).toMatchObject({ name: "Blue", away: false, removed: true });
   });
 
   it("reports the last rolled cowrie stored on the room", () => {

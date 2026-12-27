@@ -19,7 +19,7 @@ const playing = (seats: readonly Seat[]): RoomState => {
     if (!added.ok) throw new Error(added.error);
     game = added.game;
   }
-  const base: RoomState = { code: "ABCD", game: { ...game, host: seats[0] ?? null }, members: seats.map(seatMember), eventSeq: 0, lastEvents: null, lastRoll: null };
+  const base: RoomState = { code: "ABCD", game: { ...game, host: seats[0] ?? null }, members: seats.map(seatMember), removedNames: {}, eventSeq: 0, lastEvents: null, lastRoll: null };
   const started = startGame(base.game, () => 0);
   if (!started.ok) throw new Error(started.error);
   return { ...base, game: started.game };
