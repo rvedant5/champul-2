@@ -93,68 +93,70 @@ export function LandingScreen({ name, joinCode, joinHint, onName, onJoinCode, on
               </div>
             </section>
 
-            <article className="landing-option landing-option-create">
-              <div className="landing-option-heading">
-                <span className="landing-option-icon landing-option-icon-create" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </span>
-                <h2 className="landing-option-title">Create a new game</h2>
-              </div>
-              <p className="landing-option-description">
-                Start a new room and invite your friends to join the battle.
-              </p>
-              <button type="button" className="landing-btn landing-btn-primary" data-testid="create-room" onClick={onCreate}>
-                CREATE ROOM
-              </button>
-            </article>
-
-            <article className="landing-option landing-option-join">
-              <div className="landing-option-heading">
-                <span className="landing-option-icon landing-option-icon-join" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4" />
-                    <path d="M4 12h11M11 8l4 4-4 4" />
-                  </svg>
-                </span>
-                <h2 className="landing-option-title">Join an existing game</h2>
-              </div>
-              <p className="landing-option-description">Have a code? Enter it to join your friends.</p>
-              <label className="landing-field">
-                <span className="landing-label">Room code</span>
-                <input
-                  className={`landing-input landing-code-input${joinHint ? " landing-input-invalid" : ""}`}
-                  data-testid="join-code"
-                  value={joinCode}
-                  onChange={(event) => onJoinCode(event.target.value)}
-                  onKeyDown={joinOnEnter}
-                  maxLength={4}
-                  placeholder="ABCD"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  enterKeyHint="go"
-                  aria-invalid={joinHint ? true : undefined}
-                  aria-describedby={joinHint ? "landing-join-hint" : undefined}
-                />
-              </label>
-              {joinHint ? (
-                <p className="landing-error" id="landing-join-hint" role="alert">
-                  {joinHint}
+            <section className="landing-options">
+              <article className="landing-option landing-option-create">
+                <div className="landing-option-heading">
+                  <span className="landing-option-icon landing-option-icon-create" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </span>
+                  <h2 className="landing-option-title">Create a new game</h2>
+                </div>
+                <p className="landing-option-description">
+                  Start a new room and invite your friends to join the battle.
                 </p>
-              ) : null}
-              <button
-                type="button"
-                className="landing-btn landing-btn-secondary"
-                data-testid="join-room"
-                onClick={onJoin}
-                disabled={!canJoin}
-              >
-                JOIN ROOM
-              </button>
-            </article>
+                <button type="button" className="landing-btn landing-btn-primary" data-testid="create-room" onClick={onCreate}>
+                  CREATE ROOM
+                </button>
+              </article>
+
+              <article className="landing-option landing-option-join">
+                <div className="landing-option-heading">
+                  <span className="landing-option-icon landing-option-icon-join" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4" />
+                      <path d="M4 12h11M11 8l4 4-4 4" />
+                    </svg>
+                  </span>
+                  <h2 className="landing-option-title">Join an existing game</h2>
+                </div>
+                <p className="landing-option-description">Have a code? Enter it to join your friends.</p>
+                <label className="landing-field">
+                  <span className="landing-label">Room code</span>
+                  <input
+                    className={`landing-input landing-code-input${joinHint ? " landing-input-invalid" : ""}`}
+                    data-testid="join-code"
+                    value={joinCode}
+                    onChange={(event) => onJoinCode(event.target.value)}
+                    onKeyDown={joinOnEnter}
+                    maxLength={4}
+                    placeholder="ABCD"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="go"
+                    aria-invalid={joinHint ? true : undefined}
+                    aria-describedby={joinHint ? "landing-join-hint" : undefined}
+                  />
+                </label>
+                {joinHint ? (
+                  <p className="landing-error" id="landing-join-hint" role="alert">
+                    {joinHint}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="landing-btn landing-btn-secondary"
+                  data-testid="join-room"
+                  onClick={onJoin}
+                  disabled={!canJoin}
+                >
+                  JOIN ROOM
+                </button>
+              </article>
+            </section>
 
             <footer className="landing-footer">
               <AppFooter />

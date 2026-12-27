@@ -82,6 +82,33 @@ test("landing header holds player name and settings, hero holds brand and sample
   );
 });
 
+test("landing fills a tall phone viewport instead of centering with top and bottom gaps", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHome(page);
+  const metrics = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+    const header = box(".landing-header");
+    const hero = box(".landing-hero");
+    const options = box(".landing-options");
+    const footer = box(".landing-footer");
+    if (!header || !hero || !options || !footer) return null;
+    return {
+      viewHeight: window.innerHeight,
+      headerTop: header.top,
+      footerBottom: footer.bottom,
+      gaps: [hero.top - header.bottom, options.top - hero.bottom, footer.top - options.bottom],
+    };
+  });
+  expect(metrics, "landing sections missing").not.toBeNull();
+  if (!metrics) return;
+  expect(metrics.headerTop, "header sits at the top of the screen").toBeLessThanOrEqual(20);
+  expect(metrics.footerBottom, "footer sits at the bottom of the screen").toBeGreaterThanOrEqual(metrics.viewHeight - 20);
+  for (const gap of metrics.gaps) {
+    expect(gap, "no overlapping sections").toBeGreaterThan(0);
+    expect(gap, "extra height is distributed instead of banked at the edges").toBeLessThanOrEqual(90);
+  }
+});
+
 test("landing fits phone viewports without scrolling", async ({ page }) => {
   const viewports = [
     { width: 390, height: 844 },

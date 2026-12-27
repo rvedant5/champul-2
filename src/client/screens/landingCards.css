@@ -1,4 +1,9 @@
 /* Landing create/join cards, form controls and footer. */
+.landing-options {
+  display: flex;
+  flex-direction: column;
+}
+
 .landing-option {
   display: flex;
   flex-direction: column;
