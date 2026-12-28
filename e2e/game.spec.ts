@@ -37,6 +37,8 @@ async function expectGameFits(page: Page, label: string): Promise<void> {
       side: box(".side-panel"),
       roll: box('[data-testid="roll-button"]'),
       footer: box(".app-footer"),
+      playCard: box(".play-card"),
+      dock: box(".game-dock"),
     };
   });
   expect(result, `game layout missing at ${label}`).not.toBeNull();
@@ -71,6 +73,13 @@ async function expectGameFits(page: Page, label: string): Promise<void> {
     if (!rect) continue;
     expect(rect.top, `${name} top at ${label}`).toBeGreaterThanOrEqual(-1);
     expect(rect.bottom, `${name} bottom at ${label}`).toBeLessThanOrEqual(result.viewH + 1);
+  }
+
+  expect(result.playCard, `play card missing at ${label}`).not.toBeNull();
+  expect(result.dock, `game dock missing at ${label}`).not.toBeNull();
+  if (result.playCard && result.dock) {
+    expect(result.dock.height, `game dock height at ${label}`).toBeGreaterThan(0);
+    expect(result.dock.top, `game dock overlaps the play card at ${label}`).toBeGreaterThanOrEqual(result.playCard.bottom - 1);
   }
 }
 

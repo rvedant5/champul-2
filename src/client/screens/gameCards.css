@@ -1,6 +1,8 @@
 /* Game sidebar action cards, buttons, turn banner, dice, roll bank and actions. Scoped under .game-screen. */
-.game-screen .play-panel { gap: 8px; min-height: 0; }
+.game-screen .room-panel { flex: 0 0 auto; }
+.game-screen .play-panel { flex: 0 0 auto; gap: 8px; min-height: 0; }
 .game-screen .play-card {
+  flex: 0 0 auto;
   width: 100%;
   height: auto;
   min-height: 0;
@@ -13,6 +15,7 @@
 
 .game-screen .game-card,
 .game-screen .turn-banner {
+  flex: 0 0 auto;
   min-width: 0;
   color: var(--game-text);
   background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
