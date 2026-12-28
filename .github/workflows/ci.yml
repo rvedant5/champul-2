@@ -104,7 +104,7 @@ jobs:
           E2E_BASE_URL: ${{ env.DEPLOY_URL }}
           E2E_REPORT_DIR: playwright-report/preview
           E2E_OUTPUT_DIR: test-results/preview
-        run: npx playwright test e2e/home.spec.ts e2e/lobby.spec.ts --project=desktop --project=phone
+        run: npx playwright test e2e/home.spec.ts e2e/lobby.spec.ts e2e/choose.spec.ts --project=desktop --project=phone
 
       - name: E2E slow (real browser)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

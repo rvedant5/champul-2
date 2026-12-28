@@ -1,46 +1,9 @@
-import type { Seat } from "../../shared/types";
-import { defaultSkin } from "../skin/skin";
 import { PlaceholderCard } from "../ui/PlaceholderCard";
-import { Slime } from "../ui/Slime";
-import { seatOptions } from "./helpers";
 
 export function NotFoundPanel({ onHome }: { onHome: () => void }) {
   return (
     <PlaceholderCard title="Page not found" action={<button className="btn primary" onClick={onHome}>Go home</button>}>
       <p className="muted">That page does not exist.</p>
-    </PlaceholderCard>
-  );
-}
-
-interface ChooseProps {
-  roomCode: string;
-  name: string;
-  refused: string | null;
-  onName: (name: string) => void;
-  onSeat: (pick: Seat | "auto" | "spectator") => void;
-  onBack: () => void;
-}
-
-export function ChoosePanel({ roomCode, name, refused, onName, onSeat, onBack }: ChooseProps) {
-  return (
-    <PlaceholderCard title={`Room ${roomCode}`} action={<button className="btn linkish" onClick={onBack}>Back</button>}>
-      <p className="muted">Choose your seat to join this room.</p>
-      {refused ? <p className="error">{refused}</p> : null}
-      <label className="field">Your name
-        <input data-testid="name-input" value={name} onChange={(e) => onName(e.target.value)} maxLength={20} placeholder="Guest" />
-      </label>
-      <div className="seat-grid">
-        {seatOptions().map((opt) => (
-          <button key={opt.seat} className="seat-btn" data-testid={`seat-${opt.seat}`} style={{ borderColor: defaultSkin.seats[opt.colorKey].main }} onClick={() => onSeat(opt.seat)}>
-            <Slime color={opt.colorKey} anim="idle" scale={1} label={opt.label} />
-            <span><div className="seat-name">{opt.label}</div><div className="seat-sub">Seat {opt.seat}</div></span>
-          </button>
-        ))}
-      </div>
-      <div className="card-action">
-        <button className="btn primary" data-testid="seat-any" onClick={() => onSeat("auto")}>Any free seat</button>
-        <button className="btn" data-testid="spectate" onClick={() => onSeat("spectator")}>Spectate</button>
-      </div>
     </PlaceholderCard>
   );
 }

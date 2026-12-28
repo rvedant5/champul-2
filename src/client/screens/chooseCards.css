@@ -1,0 +1,250 @@
+/* Seat picker cards, name field, seat grid and action buttons. Scoped under .choose-screen. */
+.choose-option {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 11px 14px;
+  background: linear-gradient(145deg, var(--choose-surface), var(--choose-surface-deep));
+  border: 1px solid var(--choose-border);
+  border-radius: 22px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.13);
+}
+
+.choose-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.choose-name-label {
+  color: var(--choose-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.choose-input-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.choose-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 34px 0 12px;
+  background: var(--choose-input-bg);
+  border: 1px solid var(--choose-input-border);
+  border-radius: 11px;
+  color: var(--choose-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.choose-input::placeholder {
+  color: var(--choose-text-muted);
+  font-weight: 500;
+}
+
+.choose-input:focus {
+  border-color: var(--choose-accent);
+  box-shadow: 0 0 0 3px rgba(32, 184, 148, 0.18);
+}
+
+.choose-input-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--choose-text-muted);
+  pointer-events: none;
+}
+
+.choose-seats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.choose-option-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.choose-option-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  grid-template-rows: repeat(2, 7px);
+  place-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  background: rgba(242, 189, 89, 0.13);
+}
+
+.choose-option-icon span {
+  width: 7px;
+  height: 7px;
+  display: block;
+  border-radius: 50%;
+}
+
+.choose-option-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.choose-error {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(228, 91, 91, 0.45);
+  border-radius: 10px;
+  background: rgba(90, 47, 42, 0.3);
+  color: #f6d8d2;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.choose-seat-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 0;
+  align-content: start;
+}
+
+.choose-seat {
+  position: relative;
+  min-width: 0;
+  min-height: 72px;
+  padding: 6px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(9, 17, 25, 0.34);
+  border: 1px solid var(--choose-border);
+  border-top: 3px solid var(--seat-color, var(--choose-border));
+  border-radius: 16px;
+  color: var(--choose-text);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.choose-seat:hover {
+  background: rgba(38, 55, 74, 0.72);
+}
+
+.choose-seat:active {
+  transform: scale(0.98);
+}
+
+.choose-seat:focus-visible {
+  outline: 2px solid var(--choose-gold);
+  outline-offset: 2px;
+}
+
+.choose-seat .slime {
+  display: block;
+  pointer-events: none;
+}
+
+.choose-seat-name {
+  color: var(--choose-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.choose-seat-sub {
+  color: var(--choose-text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+
+.choose-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+
+.choose-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--choose-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.choose-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.choose-btn:focus-visible {
+  outline: 2px solid var(--choose-gold);
+  outline-offset: 2px;
+}
+
+.choose-btn-primary {
+  background: var(--choose-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(32, 184, 148, 0.2);
+}
+
+.choose-btn-primary:not(:disabled):hover {
+  background: var(--choose-accent-hover);
+}
+
+.choose-btn-primary:not(:disabled):active {
+  background: var(--choose-accent-pressed);
+}
+
+.choose-btn-secondary {
+  background: var(--choose-surface-elevated);
+  color: var(--choose-text);
+  border-color: var(--choose-input-border);
+}
+
+.choose-btn-secondary:not(:disabled):hover {
+  background: #34485e;
+}

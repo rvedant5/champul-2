@@ -12,13 +12,13 @@ import { clearSession, loadName, loadSession, saveName } from "./net/session";
 import { useRoomSocket } from "./net/useRoomSocket";
 import { navigate } from "./router";
 import { screenFor, shouldAutoJoin } from "./screens/flow";
+import { ChooseScreen } from "./screens/ChooseScreen";
 import { LandingScreen } from "./screens/LandingScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { normalizeCode, urlWithoutCreate } from "./screens/helpers";
 import { DevBoard } from "./screens/DevBoard";
 import { RoomPanel } from "./screens/RoomPanel";
 import {
-  ChoosePanel,
   ConnectingPanel,
   EndedPanel,
   LostPanel,
@@ -189,6 +189,19 @@ export function App() {
     );
   }
 
+  if (screen === "choose" && roomCode) {
+    return (
+      <ChooseScreen
+        roomCode={roomCode}
+        name={name}
+        refused={net.refused}
+        onName={setName}
+        onSeat={confirmSeat}
+        onBack={() => navigate("/")}
+      />
+    );
+  }
+
   const stage = (() => {
     if (screen === "room" && server) {
       const boardState = server.state.phase === "lobby" ? previewState(server.state) : server.state;
@@ -237,17 +250,6 @@ export function App() {
   let panel = null;
   if (screen === "notfound") {
     panel = <NotFoundPanel onHome={() => navigate("/")} />;
-  } else if (screen === "choose" && roomCode) {
-    panel = (
-      <ChoosePanel
-        roomCode={roomCode}
-        name={name}
-        refused={net.refused}
-        onName={setName}
-        onSeat={confirmSeat}
-        onBack={() => navigate("/")}
-      />
-    );
   } else if (screen === "connecting" && roomCode) {
     panel = <ConnectingPanel roomCode={roomCode} slow={slow} onCancel={leaveHome} />;
   } else if (screen === "ended") {
