@@ -1,0 +1,300 @@
+/* Game-room shell, palette, header, board stage, footer and shared status pieces. */
+.app.game-screen {
+  --game-bg: #101923;
+  --game-bg-glow: #1c3544;
+  --game-surface: #1c2938;
+  --game-surface-deep: #192635;
+  --game-surface-elevated: #26374a;
+  --game-text: #f5f1e8;
+  --game-text-secondary: #aab7c5;
+  --game-text-muted: #8391a0;
+  --game-accent: #20b894;
+  --game-accent-hover: #189c7d;
+  --game-accent-pressed: #117d65;
+  --game-gold: #f2bd59;
+  --game-border: #344457;
+  --game-input-bg: #172331;
+  --game-input-border: #405064;
+  --game-danger: #e45b5b;
+  --bg: #101923;
+  --bg-deep: #0b121a;
+  --panel: #1c2938;
+  --panel-alt: #172331;
+  --border: #344457;
+  --border-light: #405064;
+  --text: #f5f1e8;
+  --text-muted: #8391a0;
+  --accent: #20b894;
+  --danger: #e45b5b;
+  --ok: #20b894;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, var(--game-bg-glow) 0%, transparent 55%), var(--game-bg);
+  color: var(--game-text);
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.3;
+}
+.game-screen .app-header {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  padding:
+    max(10px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    4px
+    max(16px, env(safe-area-inset-left, 0px));
+}
+
+.game-screen .game-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--game-border);
+}
+.game-screen .game-you {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--game-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.game-screen .game-you-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+
+.game-screen .game-you-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-screen .game-you-role {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid var(--game-border);
+  border-radius: 999px;
+  color: var(--game-gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.game-screen .game-brand {
+  color: var(--game-text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.game-screen .game-room-code {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--game-border);
+  border-radius: 999px;
+  color: var(--game-text-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.game-screen .game-sound {
+  width: 34px;
+  height: 34px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: var(--game-surface);
+  border: 1px solid var(--game-border);
+  border-radius: 10px;
+  color: var(--game-text-secondary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.game-screen .game-sound:hover { background: var(--game-surface-elevated); color: var(--game-text); }
+.game-screen .game-sound:focus-visible { outline: 2px solid var(--game-gold); outline-offset: 2px; }
+.game-screen .game-sound svg { width: 17px; height: 17px; display: block; }
+
+.game-screen .app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 14px;
+  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+.game-screen .board-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  position: relative;
+}
+.game-screen .panel {
+  background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
+  color: var(--game-text);
+  border: 1px solid var(--game-border);
+  border-radius: 22px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.13);
+}
+.game-screen .board-frame.panel {
+  width: min(100%, calc(100dvh - 116px));
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.game-screen .board-frame-wrap {
+  border: 3px solid var(--game-border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.44);
+}
+.game-screen .side-panel {
+  flex: 0 0 auto;
+  width: 372px;
+  max-width: 42vw;
+  min-width: 300px;
+  min-height: 0;
+  padding: 0 2px 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--game-border) transparent;
+}
+.game-screen .side-panel::-webkit-scrollbar { width: 6px; }
+.game-screen .side-panel::-webkit-scrollbar-thumb { background: var(--game-border); border-radius: 999px; }
+
+.game-screen .app-footer {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding:
+    4px
+    max(20px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
+  color: var(--game-text-muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.game-screen .app-footer .app-version { font-size: 11px; opacity: 0.9; white-space: nowrap; }
+.game-screen .muted { color: var(--game-text-muted); }
+.game-screen .error { color: #f0a08a; }
+.game-screen .ok { color: var(--game-accent); }
+
+.game-screen .toast {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(520px, calc(100% - 20px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  background: rgba(90, 47, 42, 0.96);
+  border: 1px solid rgba(228, 91, 91, 0.6);
+  border-radius: 12px;
+  color: #f6d8d2;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.game-screen .toast .btn { min-width: 28px; min-height: 28px; padding: 0 7px; border-radius: 8px; font-size: 10px; }
+.game-screen .copy-link { font-size: 11px; line-height: 1.3; word-break: break-all; color: var(--game-text-muted); }
+
+.game-screen .board-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  text-align: center;
+  color: var(--game-text-secondary);
+  background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
+  border: 1px solid var(--game-border);
+  border-radius: 24px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.32);
+}
+.game-screen .board-placeholder-title {
+  margin-bottom: 6px;
+  color: var(--game-text);
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+.game-screen .board-placeholder-tagline { margin-bottom: 16px; font-size: 13px; color: var(--game-text-secondary); }
+.game-screen .placeholder-card { padding: 14px 16px; }
+.game-screen .card-title {
+  margin: 0 0 8px;
+  color: var(--game-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1.2;
+}
+.game-screen .card-body { gap: 9px; color: var(--game-text-secondary); font-size: 12.5px; line-height: 1.45; }
+.game-screen .card-body p { margin: 0; }
+.game-screen .card-action { margin-top: 12px; gap: 8px; }
+.game-screen .card-action .btn { flex: 1 1 auto; }
+.game-screen .spinner { width: 24px; height: 24px; border: 3px solid rgba(32, 184, 148, 0.2); border-top-color: var(--game-accent); }
+.game-screen .connecting-row p { margin: 0; }
+
+/* Kill cutscenes and toasts share the same navy/teal/gold surfaces (rendered outside .game-screen). */
+body .kill-window { background: linear-gradient(145deg, #1c2938, #192635); border: 2px solid #20b894; border-radius: 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65); }
+body .kill-window-inner { font-family: system-ui, -apple-system, sans-serif; }
+body .kill-banner { color: #f5f1e8; font-family: system-ui, -apple-system, sans-serif; font-weight: 800; letter-spacing: 0.2px; }
+body .kill-stage { background-color: #172331; border: 1px solid #344457; border-radius: 14px; }
+body .kill-count { border-color: #20b894; }
+body .kill-toast { background: rgba(90, 47, 42, 0.94); border: 1px solid rgba(228, 91, 91, 0.6); border-radius: 12px; color: #f6d8d2; }

@@ -1,0 +1,212 @@
+/* Game log, podium and live player grid. Scoped under .game-screen. */
+.game-screen .game-log {
+  min-width: 0;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
+  border: 1px solid var(--game-border);
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.13);
+  color: var(--game-text);
+}
+.game-screen .log-toggle {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.game-screen .log-toggle .muted {
+  color: var(--game-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.game-screen .log-ticker {
+  color: var(--game-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game-screen .log-list {
+  max-height: min(20dvh, 130px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.game-screen .log-line { color: var(--game-text-secondary); font-size: 11.5px; line-height: 1.4; }
+
+/* Final podium card. */
+.game-screen .podium {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
+  border: 1px solid var(--game-border);
+  border-radius: 22px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.13);
+  color: var(--game-text);
+}
+.game-screen .podium .card-title {
+  margin: 0;
+  color: var(--game-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.game-screen .podium-list { display: flex; flex-direction: column; gap: 6px; }
+.game-screen .podium-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  background: rgba(9, 17, 25, 0.34);
+  border: 1px solid var(--game-border);
+  border-radius: 14px;
+}
+.game-screen .podium-row.removed { opacity: 0.55; filter: grayscale(0.6); }
+.game-screen .podium-medal {
+  width: 1.9rem;
+  color: var(--game-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.game-screen .podium-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.game-screen .podium-place { color: var(--game-text-muted); font-size: 11px; }
+.game-screen .podium .lobby-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.game-screen .podium .lobby-actions p { margin: 0; color: var(--game-text-secondary); font-size: 12px; text-align: center; }
+
+.game-screen .inpage-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
+  background: rgba(90, 47, 42, 0.25);
+  border: 1px solid rgba(228, 91, 91, 0.45);
+  border-radius: 12px;
+}
+.game-screen .inpage-confirm p { margin: 0; font-size: 12px; font-weight: 600; }
+
+/* Players card mirrors the lobby's player grid. */
+.game-screen .game-players { padding: 10px 12px 11px; }
+.game-screen .game-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.game-screen .game-card-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.game-screen .game-card-icon svg { width: 15px; height: 15px; display: block; }
+.game-screen .game-card-icon-players { color: var(--game-gold); background: rgba(242, 189, 89, 0.13); }
+.game-screen .game-card-title { margin: 0; color: var(--game-text); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.game-screen .game-card-count {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--game-border);
+  border-radius: 999px;
+  color: var(--game-text-secondary);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.game-screen .player-strip {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: visible;
+}
+.game-screen .seat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 0;
+  align-content: start;
+}
+.game-screen .player-card {
+  position: relative;
+  min-width: 0;
+  min-height: 76px;
+  padding: 6px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: visible;
+  text-align: center;
+  background: rgba(9, 17, 25, 0.34);
+  border: 1px solid var(--game-border);
+  border-top: 3px solid var(--card-color, var(--game-border));
+  border-radius: 16px;
+}
+.game-screen .player-card.away { opacity: 0.55; }
+.game-screen .player-card.removed { filter: grayscale(0.7); }
+.game-screen .player-card.empty {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--game-border);
+  border-top-color: var(--game-border);
+  opacity: 0.86;
+}
+.game-screen .player-card .slime { display: block; }
+.game-screen .player-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.game-screen .empty-label {
+  padding: 0 4px;
+  color: var(--game-text-muted);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.game-screen .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.game-screen [data-testid="host-badge"] { color: var(--game-gold); border-color: rgba(242, 189, 89, 0.45); }
+.game-screen .spectator-line {
+  color: var(--game-text-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game-screen .emoji-bubbles {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  z-index: 4;
+  pointer-events: none;
+}
+.game-screen .emoji-bubble {
+  padding: 2px 6px;
+  background: var(--game-surface-elevated);
+  border: 1px solid var(--game-border);
+  border-radius: 999px;
+  font-size: 0.95rem;
+}

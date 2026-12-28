@@ -1,0 +1,238 @@
+/* Game sidebar action cards, buttons, turn banner, dice, roll bank and actions. Scoped under .game-screen. */
+.game-screen .play-panel { gap: 8px; min-height: 0; }
+.game-screen .play-card {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+}
+
+.game-screen .game-card,
+.game-screen .turn-banner {
+  min-width: 0;
+  color: var(--game-text);
+  background: linear-gradient(145deg, var(--game-surface), var(--game-surface-deep));
+  border: 1px solid var(--game-border);
+  border-radius: 22px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.13);
+}
+.game-screen .game-card { padding: 10px 12px; display: flex; flex-direction: column; }
+
+/* Buttons adopt the lobby button style: teal primary, rounded, uppercase labels. */
+.game-screen .btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--game-surface-elevated);
+  border: 1px solid var(--game-input-border);
+  border-radius: 12px;
+  box-shadow: none;
+  color: var(--game-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.game-screen .btn:not(:disabled):active { transform: scale(0.98); }
+.game-screen .btn:focus-visible { outline: 2px solid var(--game-gold); outline-offset: 2px; }
+.game-screen .btn.primary {
+  background: var(--game-accent);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(32, 184, 148, 0.2);
+}
+.game-screen .btn.primary:not(:disabled):hover { background: var(--game-accent-hover); }
+.game-screen .btn.primary:not(:disabled):active { background: var(--game-accent-pressed); }
+.game-screen .btn:not(.primary):not(.danger):not(.linkish):not(.remove-btn):not(:disabled):hover { background: #34485e; }
+.game-screen .btn.danger,
+.game-screen .btn.remove-btn { background: #5a2f2a; border-color: #a53030; color: #f6d8d2; }
+.game-screen .btn.danger:not(:disabled):hover,
+.game-screen .btn.remove-btn:not(:disabled):hover { background: #6b3832; }
+.game-screen .btn.remove-btn { min-width: 0; min-height: 24px; padding: 2px 8px; border-radius: 8px; font-size: 9.5px; margin-top: 2px; }
+.game-screen .btn:disabled {
+  background: #35404c;
+  border-color: var(--game-input-border);
+  color: #7d8996;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.game-screen .btn.quiet-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  background: rgba(9, 17, 25, 0.34);
+  border-color: var(--game-border);
+  color: var(--game-text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.1px;
+  text-transform: none;
+}
+.game-screen .btn.linkish {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--game-text-muted);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-transform: none;
+}
+
+.game-screen .turn-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 10px 12px;
+}
+.game-screen .turn-banner.yours {
+  border-color: rgba(32, 184, 148, 0.6);
+  box-shadow: 0 0 0 1px rgba(32, 184, 148, 0.18), 0 10px 25px rgba(0, 0, 0, 0.13);
+}
+.game-screen .turn-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+.game-screen .turn-name { color: var(--game-text); font-size: 15px; font-weight: 700; line-height: 1.2; }
+.game-screen .turn-hint { flex: 1 1 100%; margin: 0; color: var(--game-text-secondary); font-size: 12px; line-height: 1.38; }
+.game-screen .mini-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--game-border);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--game-text-secondary);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.game-screen .mini-badge.away,
+.game-screen .mini-badge.removed { color: #f0a08a; border-color: rgba(228, 91, 91, 0.5); }
+
+.game-screen .remove-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(242, 189, 89, 0.1);
+  border: 1px solid rgba(242, 189, 89, 0.5);
+  border-radius: 18px;
+}
+.game-screen .remove-prompt-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--game-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.game-screen .remove-prompt-text strong { color: var(--game-text); }
+.game-screen .remove-prompt-text .turn-dot { margin-top: 4px; }
+
+/* Dice, roll bank, capture choice and merge/split actions share one card. */
+.game-screen .game-controls { gap: 0; }
+.game-screen .dice-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 9px;
+}
+.game-screen .cowries { display: flex; align-items: flex-end; gap: 5px; min-height: 46px; }
+.game-screen .cowrie-slot,
+.game-screen .cowrie { width: 30px; height: 42px; }
+.game-screen .dice-meta { min-width: 60px; flex: 1 1 70px; }
+.game-screen .dice-result {
+  color: var(--game-gold);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+}
+.game-screen .dice-who { margin-top: 2px; color: var(--game-text-muted); font-size: 11.5px; }
+.game-screen .roll-btn { min-width: 92px; margin-left: auto; padding: 0 12px; }
+
+.game-screen .roll-bank { padding: 9px 0 0; border-top: 1px solid var(--game-border); }
+.game-screen .roll-bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.game-screen .roll-bank-title { color: var(--game-text); font-size: 12px; font-weight: 700; letter-spacing: 0.2px; }
+.game-screen .roll-bank-head .muted { color: var(--game-text-muted); font-size: 11px; }
+.game-screen .roll-bank-empty { padding: 2px 0 0; color: var(--game-text-muted); font-size: 11.5px; }
+.game-screen .roll-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-screen .roll-chip {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(9, 17, 25, 0.34);
+  border: 1px solid var(--game-input-border);
+  border-radius: 11px;
+  color: var(--game-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.game-screen .roll-chip.bonus { border-color: rgba(242, 189, 89, 0.65); }
+.game-screen .roll-chip.selected {
+  background: rgba(32, 184, 148, 0.16);
+  border-color: var(--game-accent);
+  box-shadow: 0 0 0 1px rgba(32, 184, 148, 0.3);
+}
+.game-screen .roll-chip.dim { opacity: 0.42; }
+.game-screen .roll-chip-star { color: var(--game-gold); font-size: 1rem; line-height: 1; }
+
+.game-screen .capture-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 10px;
+  background: rgba(90, 47, 42, 0.25);
+  border: 1px solid rgba(228, 91, 91, 0.5);
+  border-radius: 14px;
+}
+.game-screen .capture-title { color: #f0c0b0; font-size: 12.5px; font-weight: 700; }
+.game-screen .capture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.game-screen .capture-choice { gap: 6px; }
+
+.game-screen .action-buttons { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.game-screen .action-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(242, 189, 89, 0.1);
+  border: 1px solid rgba(242, 189, 89, 0.5);
+  border-radius: 14px;
+}
+.game-screen .action-banner.gold { background: rgba(242, 189, 89, 0.12); }
+.game-screen .action-title { color: var(--game-gold); font-size: 12.5px; font-weight: 700; }
+.game-screen .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.game-screen .quiet-row { padding: 1px 0; font-size: 11.5px; }

@@ -13,6 +13,7 @@ import { useRoomSocket } from "./net/useRoomSocket";
 import { navigate } from "./router";
 import { screenFor, shouldAutoJoin } from "./screens/flow";
 import { ChooseScreen } from "./screens/ChooseScreen";
+import { GameHeader } from "./screens/GameHeader";
 import { LandingScreen } from "./screens/LandingScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { normalizeCode, urlWithoutCreate } from "./screens/helpers";
@@ -158,13 +159,7 @@ export function App() {
     setLastEmojiAt(Date.now());
   };
 
-  const header = (
-    <div className="status-line">
-      <div className="brand">Champul <small>Slime Meadow</small></div>
-      {roomCode ? <span className="badge">Room {roomCode}</span> : null}
-      {roomCode ? <span className="badge">{net.conn}</span> : null}
-    </div>
-  );
+  const header = <GameHeader roomCode={roomCode} you={server?.you ?? null} />;
 
   const toast = net.error && screen === "room" ? (
     <div className="toast" role="status">
